@@ -1,0 +1,12 @@
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+const opts = { bundle: true, format: 'iife', minify: true, write: false, target: 'es2020', legalComments: 'none' };
+const r = await build({ entryPoints: ['src/main.js'], ...opts });
+const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+mkdirSync('dist', { recursive: true });
+const html = readFileSync('template.html', 'utf8').replace('/*BUNDLE*/', () => js);
+writeFileSync('dist/access-denied.html', html);
+console.log('built', (html.length / 1024).toFixed(0), 'KB');
+const m = await build({ entryPoints: ['src/manual.js'], ...opts });
+writeFileSync('dist/access-denied-rulebook.html', readFileSync('manual.html', 'utf8').replace('/*BUNDLE*/', () => m.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')));
+console.log('built rulebook');

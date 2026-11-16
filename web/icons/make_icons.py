@@ -1,0 +1,355 @@
+"""Shortcut icons for the Igloo home screen: one SVG (text converted to outlines) and one PNG per game."""
+import math, os
+from fontTools.ttLib import TTFont
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.transformPen import TransformPen
+
+OUT = os.path.dirname(os.path.abspath(__file__)) + '/out'
+os.makedirs(OUT, exist_ok=True)
+S = 1024  # canvas size
+
+
+class Font:
+    def __init__(self, path):
+        self.f = TTFont(path)
+        self.gs = self.f.getGlyphSet()
+        self.cmap = self.f.getBestCmap()
+        self.upm = self.f['head'].unitsPerEm
+
+    def _g(self, ch):
+        return self.gs[self.cmap.get(ord(ch), self.cmap[ord(' ')])]
+
+    def width(self, text, size, ls=0):
+        return sum(self._g(c).width for c in text) * size / self.upm + ls * (len(text) - 1)
+
+    def path(self, text, size, x, y, anchor='middle', ls=0, maxw=None):
+        """SVG path data for text with its baseline at y; shrinks to fit maxw."""
+        if maxw:
+            while self.width(text, size, ls) > maxw:
+                size *= 0.97
+                ls *= 0.97
+        w = self.width(text, size, ls)
+        cx = x - w / 2 if anchor == 'middle' else x - w if anchor == 'end' else x
+        s = size / self.upm
+        d = []
+        for c in text:
+            g = self._g(c)
+            pen = SVGPathPen(self.gs)
+            g.draw(TransformPen(pen, (s, 0, 0, -s, cx, y)))
+            d.append(pen.getCommands())
+            cx += g.width * s + ls
+        return ' '.join(d)
+
+
+FD = '/usr/share/fonts/opentype/inter/'
+BLACK = Font(FD + 'InterDisplay-Black.otf')
+SEMI = Font(FD + 'Inter-SemiBold.otf')
+SERIF = Font('/usr/share/fonts/truetype/freefont/FreeSerifBold.ttf')
+
+
+def tile(defs, bg, body, title, tag, title_font=BLACK, title_fill='#fff', tag_fill='#9aa4ae', title_size=150, glow=None):
+    title_d = title_font.path(title, title_size, S / 2, 858, maxw=S - 150, ls=title_size * 0.01)
+    tag_d = SEMI.path(tag, 34, S / 2, 930, ls=6, maxw=S - 220)
+    g = f'<path d="{title_d}" fill="{glow}" filter="url(#tglow)" opacity="0.7"/>' if glow else ''
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {S} {S}" width="{S}" height="{S}">
+<defs>
+  <clipPath id="tile"><rect width="{S}" height="{S}" rx="150"/></clipPath>
+  <filter id="tglow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  <filter id="softer" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  {defs}
+</defs>
+<g clip-path="url(#tile)">
+  {bg}
+  {body}
+  {g}
+  <path d="{title_d}" fill="{title_fill}"/>
+  <path d="{tag_d}" fill="{tag_fill}"/>
+  <rect x="5" y="5" width="{S - 10}" height="{S - 10}" rx="146" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="10"/>
+</g>
+</svg>'''
+
+
+def radial(id_, inner, outer, cx='50%', cy='38%', r='75%'):
+    return f'<radialGradient id="{id_}" cx="{cx}" cy="{cy}" r="{r}"><stop offset="0" stop-color="{inner}"/><stop offset="1" stop-color="{outer}"/></radialGradient>'
+
+
+ICONS = {}
+
+# ---------------------------------------------------------------- LOCKDOWN: padlock on a circuit board
+def lockdown():
+    defs = radial('bg', '#4a0c12', '#0b0d10') + '''
+    <linearGradient id="lockb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a50"/><stop offset="1" stop-color="#a5161e"/></linearGradient>
+    <linearGradient id="shk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a9198"/><stop offset="0.5" stop-color="#e8ecef"/><stop offset="1" stop-color="#7a8188"/></linearGradient>'''
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    # circuit traces radiating from the lock
+    tr = []
+    cx, cy = 512, 470
+    for i, (dx, dy, bx, by) in enumerate([(-1, 0, -60, -120), (1, 0, 60, -110), (-1, 0, -40, 90), (1, 0, 50, 100), (-1, 0, 0, 0), (1, 0, 0, 0)]):
+        y0 = cy - 60 + (i // 2) * 70
+        x0 = cx + dx * 150
+        x1 = cx + dx * 300
+        x2 = x1 + dx * 60
+        y2 = y0 + (by if i < 4 else 0)
+        tr.append(f'<path d="M{x0} {y0} H{x1} L{x2} {y0 + (y2 - y0) * 0.5} V{y2} H{cx + dx * 470}" fill="none" stroke="#ff4040" stroke-opacity="0.45" stroke-width="7" stroke-linejoin="round"/>')
+        tr.append(f'<circle cx="{x2}" cy="{y0 + (y2 - y0) * 0.5}" r="11" fill="#0b0d10" stroke="#ff6a60" stroke-width="6"/>')
+    _unused = ''.join(f'<text x="{60 + (k % 6) * 160}" y="{110 + (k // 6) * 330}" font-family="monospace" font-size="30" fill="#ff4040" fill-opacity="0.08">{t}</text>' for k, t in enumerate(['0xDEAD', '1101', 'C2:443', 'BEEF', 'ff:aa', '0110', 'ENC', '7f3a', 'LOCK', '0xC0DE', '1010', 'RSA']))
+    body = ''.join(tr) + f'''
+    <ellipse cx="512" cy="620" rx="190" ry="26" fill="#000" opacity="0.5" filter="url(#softer)"/>
+    <path d="M412 420 V330 a100 100 0 0 1 200 0 V420" fill="none" stroke="url(#shk)" stroke-width="44" stroke-linecap="round"/>
+    <rect x="352" y="400" width="320" height="230" rx="34" fill="url(#lockb)"/>
+    <rect x="352" y="400" width="320" height="230" rx="34" fill="none" stroke="#ffb0a8" stroke-opacity="0.5" stroke-width="4"/>
+    <circle cx="512" cy="495" r="34" fill="#2a0508"/><path d="M496 512 h32 l12 70 h-56 z" fill="#2a0508"/>
+    <rect x="352" y="400" width="320" height="230" rx="34" fill="#ff4040" opacity="0.35" filter="url(#soft)"/>'''
+    # .format of hexes avoided: use font-independent shapes only; drop the faint text if fonts are missing
+    return tile(defs, bg, body, 'LOCKDOWN', 'CYBER ESCAPE ROOM', title_fill='#ff4a4a', glow='#ff2020', tag_fill='#b8a0a4')
+ICONS['lockdown'] = lockdown
+
+# ---------------------------------------------------------------- THE AUDIT: ledger under a magnifying glass
+def audit():
+    defs = radial('bg', '#3a1c22', '#0e0a0b') + '''
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6efe2"/><stop offset="1" stop-color="#ded2bc"/></linearGradient>
+    <radialGradient id="lens" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="1" stop-color="#c8e0ff" stop-opacity="0.08"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc96"/><stop offset="1" stop-color="#a87c2c"/></linearGradient>
+    <clipPath id="lensclip"><circle cx="560" cy="440" r="150"/></clipPath>'''
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    rows = ''.join(f'<rect x="{290}" y="{y}" width="{150 if k % 3 else 210}" height="12" rx="6" fill="#8a7c68" opacity="0.55"/><rect x="560" y="{y}" width="{90 + (k * 37) % 60}" height="12" rx="6" fill="#5a4c3a" opacity="0.7"/>' for k, y in enumerate(range(300, 610, 44)))
+    bars = ''.join(f'<rect x="{300 + i * 60}" y="{620 - h}" width="38" height="{h}" rx="5" fill="{"#c0303a" if i == 4 else "#3a6a8a"}"/>' for i, h in enumerate([60, 90, 75, 110, 170, 95]))
+    zoom_rows = ''.join(f'<rect x="420" y="{y}" width="{200}" height="18" rx="9" fill="#5a4c3a" opacity="0.7"/>' for y in [360, 420])
+    body = f'''
+    <g transform="rotate(-6 512 470)">
+      <rect x="250" y="220" width="460" height="460" rx="18" fill="#000" opacity="0.5" filter="url(#softer)" transform="translate(10 14)"/>
+      <rect x="250" y="220" width="460" height="460" rx="18" fill="url(#paper)"/>
+      <rect x="250" y="220" width="460" height="56" rx="18" fill="#7a1f2b"/><rect x="250" y="250" width="460" height="26" fill="#7a1f2b"/>
+      <rect x="282" y="240" width="170" height="16" rx="8" fill="#f2d6a0" opacity="0.8"/>
+      {rows}
+      <line x1="280" y1="626" x2="680" y2="626" stroke="#8a7c68" stroke-width="4"/>
+      {bars}
+    </g>
+    <g clip-path="url(#lensclip)"><rect x="380" y="260" width="360" height="360" fill="#f4ecdc"/>
+      <rect x="420" y="300" width="250" height="26" rx="13" fill="#8a7c68" opacity="0.6"/>{zoom_rows}
+      <path d="{SERIF.path('£14,800', 62, 560, 542)}" fill="#c0303a"/>
+      <ellipse cx="560" cy="522" rx="128" ry="50" fill="none" stroke="#c0303a" stroke-width="7"/></g>
+    <circle cx="560" cy="440" r="150" fill="url(#lens)"/>
+    <line x1="668" y1="548" x2="790" y2="670" stroke="#000" stroke-opacity="0.45" stroke-width="64" stroke-linecap="round" filter="url(#softer)"/>
+    <line x1="668" y1="548" x2="790" y2="670" stroke="#3a2614" stroke-width="56" stroke-linecap="round"/>
+    <line x1="668" y1="548" x2="790" y2="670" stroke="#6a4a2a" stroke-width="20" stroke-linecap="round" opacity="0.6"/>
+    <circle cx="560" cy="440" r="150" fill="none" stroke="url(#gold)" stroke-width="26"/>
+    <path d="M470 360 a120 120 0 0 1 90 -45" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="10" stroke-linecap="round"/>'''
+    return tile(defs, bg, body, 'THE AUDIT', 'FINANCE INVESTIGATION', title_fill='#f2d6a0', glow='#a0602a', tag_fill='#b8a89a')
+ICONS['the-audit'] = audit
+
+# ---------------------------------------------------------------- TORCHLIGHT: a torch beam finds the ghost
+def torchlight():
+    # the lens of the torch, and the ghost it points at: the beam starts at the lens and opens towards her
+    Lx, Ly, Gx, Gy = 262, 612, 612, 400
+    a = math.degrees(math.atan2(Gy - Ly, Gx - Lx))
+    def at(ang, dist, off=0):
+        r = math.radians(ang)
+        return Lx + math.cos(r) * dist - math.sin(r) * off, Ly + math.sin(r) * dist + math.cos(r) * off
+    spread, reach = 21, 900
+    p1, p2 = at(a, 0, -34), at(a, 0, 34)
+    p3, p4 = at(a + spread, reach), at(a - spread, reach)
+    beam_pts = ' '.join(f'{x:.1f},{y:.1f}' for x, y in (p1, p4, p3, p2))
+    defs = radial('bg', '#1e1426', '#06040a', cy='40%') + f'''
+    <radialGradient id="beam" gradientUnits="userSpaceOnUse" cx="{Lx}" cy="{Ly}" r="760" fx="{Lx}" fy="{Ly}"><stop offset="0" stop-color="#fff4d4" stop-opacity="0.95"/><stop offset="0.5" stop-color="#ffd890" stop-opacity="0.38"/><stop offset="1" stop-color="#ffd890" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ghost" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#f4fbff" stop-opacity="0.95"/><stop offset="0.6" stop-color="#b8d4ff" stop-opacity="0.55"/><stop offset="1" stop-color="#8ab0ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="torch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3530"/><stop offset="0.5" stop-color="#8a8070"/><stop offset="1" stop-color="#2a2520"/></linearGradient>
+    <filter id="ghostblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="beamblur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="4"/></filter>'''
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    damask = ''.join(f'<circle cx="{x}" cy="{y}" r="5" fill="#3a2a40" opacity="0.6"/>' for x in range(40, S, 90) for y in range(40, 760, 90))
+    dust = ''.join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{2 + k % 3}" fill="#fff4d8" opacity="{0.35 + (k % 4) * 0.12}"/>' for k in range(26) for x, y in [at(a + ((k * 37) % 30 - 15) * 0.8, 120 + (k * 89) % 560)])
+    body = f'''{damask}
+    <polygon points="{beam_pts}" fill="url(#beam)" filter="url(#beamblur)"/>
+    <ellipse cx="{Gx}" cy="{Gy - 10}" rx="200" ry="220" fill="#ffe8b0" opacity="0.16" filter="url(#soft)"/>
+    <g filter="url(#ghostblur)" opacity="0.92">
+      <circle cx="610" cy="300" r="62" fill="url(#ghost)"/>
+      <path d="M548 330 Q520 420 500 560 Q560 600 610 580 Q660 600 720 560 Q700 420 672 330 Q610 380 548 330 Z" fill="url(#ghost)"/>
+      <path d="M560 260 Q610 200 660 260 Q680 330 640 360 L580 360 Q540 330 560 260 Z" fill="#dfe8ff" opacity="0.5"/>
+    </g>
+    <ellipse cx="592" cy="300" rx="9" ry="13" fill="#20283a" opacity="0.7"/><ellipse cx="630" cy="300" rx="9" ry="13" fill="#20283a" opacity="0.7"/>
+    {dust}
+    <g transform="translate({Lx} {Ly}) rotate({a:.2f})">
+      <rect x="-215" y="-31" width="165" height="62" rx="12" fill="url(#torch)"/>
+      <rect x="-180" y="-38" width="26" height="10" rx="4" fill="#c0302a"/>
+      <path d="M-56 -46 L-4 -46 L-4 46 L-56 46 L-66 31 L-66 -31 Z" fill="#b8a888"/>
+      <ellipse cx="-4" cy="0" rx="9" ry="44" fill="#fff6d8"/>
+      <ellipse cx="0" cy="0" rx="26" ry="56" fill="#fff4d0" opacity="0.7" filter="url(#softer)"/>
+    </g>'''
+    return tile(defs, bg, body, 'TORCHLIGHT', 'A GHOST STORY · 1893', title_font=SERIF, title_fill='#ecd9a8', glow='#c89a4a', tag_fill='#a8957a', title_size=150)
+ICONS['torchlight'] = torchlight
+
+# ---------------------------------------------------------------- DEFUSE: timer, wires, one cut
+SEG = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcfgd'}
+def seven(ch, x, y, w, h, t, on, off):
+    segs = {'a': (x + t, y, w - 2 * t, t), 'g': (x + t, y + h / 2 - t / 2, w - 2 * t, t), 'd': (x + t, y + h - t, w - 2 * t, t),
+            'f': (x, y + t, t, h / 2 - 1.5 * t), 'b': (x + w - t, y + t, t, h / 2 - 1.5 * t), 'e': (x, y + h / 2 + t / 2, t, h / 2 - 1.5 * t), 'c': (x + w - t, y + h / 2 + t / 2, t, h / 2 - 1.5 * t)}
+    return ''.join(f'<rect x="{sx:.1f}" y="{sy:.1f}" width="{sw:.1f}" height="{sh:.1f}" rx="{t / 2}" fill="{on if k in SEG[ch] else off}"/>' for k, (sx, sy, sw, sh) in segs.items())
+def defuse():
+    defs = radial('bg', '#2a2e33', '#0c0e10') + '''
+    <pattern id="haz" width="80" height="80" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="40" height="80" fill="#f2c230"/><rect x="40" width="40" height="80" fill="#151515"/></pattern>
+    <linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5058"/><stop offset="1" stop-color="#22262a"/></linearGradient>'''
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/><rect width="{S}" height="56" fill="url(#haz)"/>'
+    digits = seven('0', 384, 300, 92, 160, 20, '#ff3020', '#3a0c0a') + seven('5', 556, 300, 92, 160, 20, '#ff3020', '#3a0c0a') + seven('9', 668, 300, 92, 160, 20, '#ff3020', '#3a0c0a')
+    wires = ''
+    for i, (col, cut) in enumerate([('#d02020', False), ('#2a6ae0', True), ('#f2c230', False), ('#e8e8e8', False)]):
+        y = 560 + i * 38
+        if cut:
+            wires += f'<path d="M210 {y} C300 {y - 50} 360 {y + 40} 470 {y + 6}" fill="none" stroke="{col}" stroke-width="18" stroke-linecap="round"/>'
+            wires += f'<path d="M560 {y + 10} C660 {y + 40} 720 {y - 40} 814 {y}" fill="none" stroke="{col}" stroke-width="18" stroke-linecap="round"/>'
+            wires += f'<path d="M470 {y + 6} l14 -2 M560 {y + 10} l-14 -3" stroke="#c87830" stroke-width="8" stroke-linecap="round"/>'
+            wires += ''.join(f'<line x1="515" y1="{y + 8}" x2="{515 + math.cos(a) * 46:.0f}" y2="{y + 8 + math.sin(a) * 46:.0f}" stroke="#ffe080" stroke-width="5" stroke-linecap="round"/>' for a in [0.3, 1.2, 2.2, 3.4, 4.3, 5.4])
+            wires += f'<circle cx="515" cy="{y + 8}" r="16" fill="#fff6c0" filter="url(#softer)"/>'
+        else:
+            wires += f'<path d="M210 {y} C360 {y - 40 + i * 10} 660 {y + 40 - i * 10} 814 {y}" fill="none" stroke="{col}" stroke-width="18" stroke-linecap="round"/>'
+    body = f'''
+    <rect x="186" y="240" width="652" height="460" rx="34" fill="#000" opacity="0.5" filter="url(#soft)"/>
+    <rect x="176" y="226" width="672" height="470" rx="34" fill="url(#case)" stroke="#6a7078" stroke-width="5"/>
+    {''.join(f'<circle cx="{x}" cy="{y}" r="11" fill="#1a1d20" stroke="#8a9098" stroke-width="3"/>' for x in (212, 812) for y in (262, 660))}
+    <rect x="344" y="270" width="456" height="222" rx="16" fill="#0c0302" stroke="#2a2e33" stroke-width="6"/>
+    <rect x="344" y="270" width="456" height="222" rx="16" fill="#ff2010" opacity="0.12" filter="url(#soft)"/>
+    {digits}
+    <circle cx="520" cy="335" r="11" fill="#ff3020"/><circle cx="520" cy="425" r="11" fill="#ff3020"/>
+    <circle cx="260" cy="320" r="26" fill="#3a0c0a" stroke="#1a1d20" stroke-width="5"/><circle cx="260" cy="320" r="16" fill="#ff3020"/><circle cx="260" cy="320" r="32" fill="#ff3020" opacity="0.4" filter="url(#softer)"/>
+    <circle cx="260" cy="410" r="26" fill="#1a1d20"/><circle cx="260" cy="410" r="16" fill="#3a3e44"/>
+    {wires}
+    {''.join(f'<rect x="196" y="{548 + i * 38}" width="26" height="26" rx="5" fill="#9aa0a8"/><rect x="802" y="{548 + i * 38}" width="26" height="26" rx="5" fill="#9aa0a8"/>' for i in range(4))}'''
+    return tile(defs, bg, body, 'DEFUSE', 'KEEP TALKING · CUT CAREFULLY', title_fill='#ff3a2a', glow='#ff1a0a', tag_fill='#c8b48a', title_size=170)
+ICONS['defuse'] = defuse
+
+# ---------------------------------------------------------------- THE HEIST: the sapphire behind lasers
+def heist():
+    defs = radial('bg', '#13213a', '#05070a', cy='42%') + '''
+    <linearGradient id="spot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8e4ff" stop-opacity="0.45"/><stop offset="1" stop-color="#d8e4ff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="gemglow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#4a7aff" stop-opacity="0.75"/><stop offset="1" stop-color="#2a4aff" stop-opacity="0"/></radialGradient>'''
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    cx, top, mid, bot = 512, 310, 400, 620
+    # brilliant-cut gem: crown facets and pavilion facets
+    crown_l, crown_r = cx - 190, cx + 190
+    table_l, table_r = cx - 95, cx + 95
+    facets = [
+        (f'{table_l},{top} {table_r},{top} {cx},{mid}', '#8ab4ff'),
+        (f'{crown_l},{mid} {table_l},{top} {cx},{mid}', '#5a8aff'),
+        (f'{table_r},{top} {crown_r},{mid} {cx},{mid}', '#3a64e0'),
+        (f'{crown_l},{mid} {cx - 95},{mid} {cx},{bot}', '#2a4ac8'),
+        (f'{cx - 95},{mid} {cx},{mid} {cx},{bot}', '#4a74f0'),
+        (f'{cx},{mid} {cx + 95},{mid} {cx},{bot}', '#1e3aa8'),
+        (f'{cx + 95},{mid} {crown_r},{mid} {cx},{bot}', '#16308c'),
+    ]
+    gem = ''.join(f'<polygon points="{p}" fill="{c}" stroke="#c8dcff" stroke-opacity="0.55" stroke-width="3" stroke-linejoin="round"/>' for p, c in facets)
+    lasers = ''.join(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#ff2020" stroke-width="16" opacity="0.35" filter="url(#softer)"/><line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#ff5a4a" stroke-width="4"/>' for x1, y1, x2, y2 in [(0, 250, S, 560), (0, 610, S, 330), (0, 470, S, 720)])
+    body = f'''
+    <path d="M412 0 L612 0 L760 700 L264 700 Z" fill="url(#spot)"/>
+    <ellipse cx="512" cy="700" rx="230" ry="36" fill="#9ab8ff" opacity="0.2" filter="url(#softer)"/>
+    <rect x="392" y="640" width="240" height="60" rx="8" fill="#1a1410" stroke="#b08a3a" stroke-width="5"/>
+    <circle cx="512" cy="450" r="260" fill="url(#gemglow)"/>
+    {gem}
+    <path d="M{table_l + 20},{top + 10} L{cx - 20},{top + 10} L{cx - 60},{mid - 30} Z" fill="#ffffff" opacity="0.55"/>
+    <path d="M700 230 l12 34 l34 12 l-34 12 l-12 34 l-12 -34 l-34 -12 l34 -12 z" fill="#ffffff" opacity="0.9"/>
+    {lasers}'''
+    return tile(defs, bg, body, 'THE HEIST', 'TWO-PLAYER STEALTH', title_fill='#ffc040', glow='#c87a10', tag_fill='#9fb0c8', title_size=160)
+ICONS['the-heist'] = heist
+
+# ---------------------------------------------------------------- BE THE PACKET: nested headers racing along
+def packet():
+    defs = radial('bg', '#0e3048', '#04080c', cy='42%')
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    streaks = ''.join(f'<rect x="{40 + (k * 53) % 180}" y="{250 + k * 27}" width="{140 + (k * 71) % 160}" height="{6 if k % 3 else 10}" rx="4" fill="#7fd0ff" opacity="{0.15 + (k % 4) * 0.12}"/>' for k in range(16))
+    # nested boxes: Ethernet > IP > TCP > data, slightly tilted for motion
+    layers = [('#4a8ae0', '#0e2440', 300, 230, 520, 420, 'L2'), ('#3ad07a', '#0e2a1c', 336, 280, 448, 330, 'L3'), ('#ffa040', '#2e1a08', 372, 330, 376, 240, 'L4'), ('#9a7aff', '#1e1438', 408, 380, 304, 150, 'L7')]
+    boxes = ''
+    for stroke, fill, x, y, w, h, lab in layers:
+        boxes += f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="26" fill="{fill}" stroke="{stroke}" stroke-width="9"/>'
+        boxes += f'<rect x="{x + 22}" y="{y + 16}" width="{min(150, w * 0.35)}" height="14" rx="7" fill="{stroke}" opacity="0.85"/>'
+    body = f'''{streaks}
+    <g transform="rotate(-8 560 445)">
+      <rect x="310" y="245" width="520" height="420" rx="26" fill="#000" opacity="0.55" filter="url(#soft)"/>
+      {boxes}
+      <path d="M470 440 h120 M470 480 h80" stroke="#e8e0ff" stroke-width="14" stroke-linecap="round"/>
+      <rect x="610" y="425" width="58" height="48" rx="8" fill="#e8e0ff"/><path d="M620 425 v-16 a19 19 0 0 1 38 0 v16" fill="none" stroke="#e8e0ff" stroke-width="9"/>
+    </g>
+    <circle cx="880" cy="250" r="12" fill="#3aff8a"/><circle cx="880" cy="250" r="26" fill="#3aff8a" opacity="0.35" filter="url(#softer)"/>'''
+    return tile(defs, bg, body, 'BE THE PACKET', 'A JOURNEY THROUGH THE NETWORK', title_fill='#7fd0ff', glow='#2a8acc', tag_fill='#8fa8bc', title_size=124)
+ICONS['be-the-packet'] = packet
+
+# ---------------------------------------------------------------- BULWARK: a heavy shell on a brass compass ring
+def bulwark():
+    defs = radial('bg', '#3a3e2c', '#12140e', cy='40%') + """
+    <linearGradient id="brassR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d27a"/><stop offset="0.5" stop-color="#b08a3a"/><stop offset="1" stop-color="#6a4a1a"/></linearGradient>
+    <linearGradient id="shellB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a5038"/><stop offset="0.45" stop-color="#9aa27a"/><stop offset="1" stop-color="#3a4030"/></linearGradient>
+    <linearGradient id="caseB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6420"/><stop offset="0.45" stop-color="#f2d27a"/><stop offset="1" stop-color="#7a5418"/></linearGradient>
+    <linearGradient id="noseB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a7010"/><stop offset="0.45" stop-color="#e8c840"/><stop offset="1" stop-color="#7a6010"/></linearGradient>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    cx, cy, r = 512, 430, 290
+    rivets = ''.join(f'<circle cx="{x}" cy="{y}" r="9" fill="#1a1c14"/><circle cx="{x - 2}" cy="{y - 2}" r="7" fill="#6a705a"/>' for x in (60, S - 60) for y in range(70, 760, 115))
+    ticks = ''
+    for d in range(0, 360, 5):
+        a = math.radians(d - 90); long = d % 30 == 0
+        r0, r1 = r - (34 if long else 16), r - 4
+        ticks += f'<line x1="{cx + math.cos(a) * r0:.1f}" y1="{cy + math.sin(a) * r0:.1f}" x2="{cx + math.cos(a) * r1:.1f}" y2="{cy + math.sin(a) * r1:.1f}" stroke="#2a1e0c" stroke-width="{6 if long else 3}"/>'
+    nums = ''.join(f'<path d="{SEMI.path(str(d).zfill(3), 30, cx + math.cos(math.radians(d - 90)) * (r - 64), cy + math.sin(math.radians(d - 90)) * (r - 64) + 11)}" fill="#2a1e0c"/>' for d in (60, 120, 240, 300))
+    north = f'<path d="{BLACK.path("N", 42, cx, cy - r + 72)}" fill="#8a1a10"/>'
+    body = f"""{rivets}
+    <circle cx="{cx}" cy="{cy}" r="{r + 26}" fill="#000" opacity="0.45" filter="url(#soft)"/>
+    <circle cx="{cx}" cy="{cy}" r="{r + 22}" fill="url(#brassR)"/>
+    <circle cx="{cx}" cy="{cy}" r="{r}" fill="#e2d4ac"/>
+    <circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#6a4a1a" stroke-width="6"/>
+    {ticks}{nums}
+    <line x1="{cx - r + 50}" y1="{cy}" x2="{cx + r - 50}" y2="{cy}" stroke="#8a1a10" stroke-width="5" opacity="0.7"/>
+    <line x1="{cx}" y1="{cy - r + 110}" x2="{cx}" y2="{cy + r - 50}" stroke="#8a1a10" stroke-width="5" opacity="0.7"/>
+    <ellipse cx="{cx}" cy="{cy + 238}" rx="110" ry="22" fill="#000" opacity="0.45" filter="url(#softer)"/>
+    <path d="M{cx - 74} {cy - 40} Q{cx - 70} {cy - 160} {cx} {cy - 205} Q{cx + 70} {cy - 160} {cx + 74} {cy - 40} Z" fill="url(#noseB)"/>
+    <rect x="{cx - 76}" y="{cy - 46}" width="152" height="140" rx="6" fill="url(#shellB)"/>
+    <rect x="{cx - 80}" y="{cy + 20}" width="160" height="22" rx="4" fill="url(#caseB)"/>
+    <rect x="{cx - 80}" y="{cy + 94}" width="160" height="140" rx="6" fill="url(#caseB)"/>
+    <rect x="{cx - 92}" y="{cy + 218}" width="184" height="20" rx="6" fill="url(#caseB)"/>
+    <path d="{SEMI.path('HE', 44, cx, cy + 46 + 12)}" fill="#e8dcbc" opacity="0.0"/>
+    <rect x="{cx - 76}" y="{cy - 46}" width="152" height="140" rx="6" fill="none" stroke="#2a2e20" stroke-width="3"/>
+    {north}"""
+    return tile(defs, bg, body, 'BULWARK', 'HEAVY GUN CREW', title_fill='#e8b850', glow='#a8701a', tag_fill='#b8b090', title_size=160)
+ICONS['bulwark'] = bulwark
+
+# ---------------------------------------------------------------- ACCESS DENIED: an ID badge under a red DENIED stamp
+def access():
+    defs = radial('bg', '#22344a', '#0a1016', cy='40%') + """
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbf6"/><stop offset="1" stop-color="#dcdcd2"/></linearGradient>
+    <clipPath id="photo"><rect x="392" y="330" width="240" height="250" rx="10"/></clipPath>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>' + ''.join(f'<rect x="{i * 128}" y="0" width="128" height="40" fill="{"#c8302a" if i % 2 == 0 else "#ececec"}"/>' for i in range(8))
+    stamp_d = BLACK.path('DENIED', 150, 512, 520)
+    body = f"""
+    <g transform="rotate(-5 512 440)">
+      <rect x="342" y="116" width="360" height="610" rx="30" fill="#000" opacity="0.5" filter="url(#softer)" transform="translate(10 16)"/>
+      <path d="M512 60 V140" stroke="#5a6a7a" stroke-width="16"/>
+      <rect x="332" y="110" width="360" height="610" rx="30" fill="url(#card)"/>
+      <rect x="472" y="128" width="80" height="18" rx="9" fill="#c0c0b8"/>
+      <path d="M332 170 H692 V270 H332 Z" fill="#c8302a"/>
+      <path d="M388 190 l26 10 v26 q-4 20 -26 30 q-22 -10 -26 -30 v-26 z" fill="#ffffff"/>
+      <rect x="432" y="196" width="210" height="26" rx="6" fill="#ffffff"/><rect x="432" y="232" width="130" height="14" rx="5" fill="#ffffff" opacity="0.75"/>
+      <rect x="392" y="330" width="240" height="250" rx="10" fill="#d4dde6"/>
+      <g clip-path="url(#photo)">
+        <ellipse cx="512" cy="610" rx="120" ry="80" fill="#3a4450"/>
+        <rect x="494" y="486" width="36" height="50" fill="#c98e66"/>
+        <ellipse cx="512" cy="440" rx="60" ry="74" fill="#c98e66"/>
+        <path d="M450 430 q0 -80 62 -80 q62 0 62 80 q-20 -44 -62 -44 q-42 0 -62 44 z" fill="#2a1a10"/>
+        <circle cx="490" cy="440" r="7" fill="#1a1410"/><circle cx="534" cy="440" r="7" fill="#1a1410"/>
+        <path d="M494 476 q18 12 36 0" fill="none" stroke="#7a3a30" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <rect x="402" y="606" width="220" height="24" rx="8" fill="#2a2a2a"/><rect x="442" y="644" width="140" height="16" rx="6" fill="#8a8a8a"/>
+      <rect x="372" y="676" width="150" height="30" rx="8" fill="#c8302a"/>
+    </g>
+    <g transform="rotate(-14 512 470)">
+      <rect x="186" y="380" width="652" height="180" rx="22" fill="#0a1016" opacity="0.35"/>
+      <rect x="186" y="380" width="652" height="180" rx="22" fill="none" stroke="#ff3a2a" stroke-width="18"/>
+      <rect x="208" y="402" width="608" height="136" rx="12" fill="none" stroke="#ff3a2a" stroke-width="5"/>
+      <path d="{stamp_d}" fill="#ff3a2a"/>
+    </g>"""
+    return tile(defs, bg, body, 'ACCESS DENIED', 'SECURITY GATEHOUSE', title_fill='#ffffff', glow='#c8302a', tag_fill='#9fb0c4', title_size=118)
+ICONS['access-denied'] = access
+
+if __name__ == '__main__':
+    for name, fn in ICONS.items():
+        svg = fn()
+        with open(f'{OUT}/{name}.svg', 'w') as fh:
+            fh.write(svg)
+        print('wrote', name)

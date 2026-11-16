@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torchlight</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 16px; bottom: 14px; color: #9fb4c0; font: 13px 'Segoe UI', Arial, sans-serif; background: rgba(0,0,0,.55); padding: 6px 10px; border-radius: 6px; pointer-events: none; }
+  #help { position: fixed; left: 16px; top: 16px; color: #e6f4f8; font: 15px/1.6 'Segoe UI', Arial, sans-serif; background: rgba(4,10,16,.9); border: 1px solid #1f4a57; padding: 14px 18px; border-radius: 8px; max-width: 460px; }
+  #help b { color: #ffc040; display: inline-block; min-width: 70px; font-weight: 600; }
+  #help h1 { font-size: 16px; margin: 0 0 8px; font-weight: 600; }
+  #help p { margin: 10px 0 0; color: #9fb4c0; }
+</style>
+</head>
+<body>
+<div id="help" hidden>
+  <h1>Torchlight · facilitator keys</h1>
+  <div><b>Clock</b>Click the grandfather clock (front left) for the facilitator menu</div>
+  <div><b>F5</b>Restart the game</div>
+  <div><b>F8</b>Pause / resume the timer</div>
+  <div><b>F7</b>Sound on / off</div>
+  <div><b>F2</b>Switch between Igloo output and laptop preview</div>
+  <div><b>F3</b>Preview only: inside / outside view</div>
+  <div><b>Esc</b>Close the open screen (in Igloo, Esc also stops mouse casting)</div>
+  <div><b>F1</b>Hide this panel</div>
+  <p>URL options: ?time=20 (minutes) · &amp;cursor=0 hides the in-room pointer · &amp;cube=2048 sharper · &amp;bloom=0 faster · &amp;shadows=0 if it stutters · &amp;yaw=90 rotates the room</p>
+</div>
+<div id="hud"></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

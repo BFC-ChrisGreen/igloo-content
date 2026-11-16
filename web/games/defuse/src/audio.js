@@ -1,0 +1,343 @@
+// Lockdown sound: a surround-aware mixer, procedural ambience and music, foley and voiced story events.
+// Everything is generated in the browser except the voice clips (voices.js). No files needed.
+//
+// Directions are world azimuths in degrees, clockwise from the front of the scene (-z).
+// Output is panned across the speakers of the chosen layout (stereo, 5.1 or 7.1), using
+// constant-power panning between the two nearest speakers.
+import { VOICES } from './voices.js';
+
+const W = 8; // internal channel width; the destination keeps only what the layout uses
+export const LAYOUTS = {
+  stereo: { name: 'Stereo', n: 2, sp: [[0, 270, 'Left'], [1, 90, 'Right']] },
+  '5.1': { name: '5.1 surround', n: 6, sp: [[0, 330, 'Front left'], [1, 30, 'Front right'], [2, 0, 'Centre'], [4, 250, 'Surround left'], [5, 110, 'Surround right']] },
+  '7.1': { name: '7.1 surround', n: 8, sp: [[0, 330, 'Front left'], [1, 30, 'Front right'], [2, 0, 'Centre'], [6, 270, 'Side left'], [7, 90, 'Side right'], [4, 210, 'Back left'], [5, 150, 'Back right']] },
+};
+export function panGains(az, L, spread = 0) {
+  const g = new Array(W).fill(0), sp = [...L.sp].sort((a, b) => a[1] - b[1]);
+  az = ((az % 360) + 360) % 360;
+  for (let i = 0; i < sp.length; i++) {
+    const a = sp[i], b = sp[(i + 1) % sp.length];
+    const span = (((b[1] - a[1]) % 360) + 360) % 360 || 360, d = (((az - a[1]) % 360) + 360) % 360;
+    if (d <= span) { const t = d / span; g[a[0]] += Math.cos(t * Math.PI / 2); g[b[0]] += Math.sin(t * Math.PI / 2); break; }
+  }
+  if (spread) { const u = 1 / Math.sqrt(sp.length); sp.forEach(([c]) => { g[c] = (1 - spread) * g[c] + spread * u; }); }
+  return g;
+}
+const LEVELS = [0, 0.35, 0.7, 1];
+const BASE = { music: 0.7, amb: 1.25, fx: 1.25, voice: 0.65 };
+const MASTER = 1.6; // louder overall; a soft limiter after the master stops it clipping
+
+export function createAudio(opts = {}) {
+  const listener = opts.listener || (() => 0); // degrees to subtract from world azimuths
+  const onSub = opts.subtitle || (() => {});
+  let ctx = null, master = null, muted = false, layoutKey = 'auto', layout = LAYOUTS.stereo, maxCh = 2;
+  const settings = { layout: 'auto', turn: 0, levels: { music: 2, amb: 3, fx: 3, voice: 3 } };
+  try { Object.assign(settings, JSON.parse(localStorage.getItem('defuse-audio') || '{}')); } catch (e) { /* storage unavailable */ }
+  const save = () => { try { localStorage.setItem('defuse-audio', JSON.stringify(settings)); } catch (e) { /* ignore */ } };
+  const bus = {}, spatials = new Set(), places = {}, buffers = {}, noise = {};
+  let focus = null;
+
+  // ------------------------------------------------------------------ graph
+  const wide = (n) => { n.channelCount = W; n.channelCountMode = 'explicit'; n.channelInterpretation = 'discrete'; return n; };
+  function applyLayout() {
+    if (!ctx) return;
+    maxCh = ctx.destination.maxChannelCount || 2;
+    const want = settings.layout === 'auto' ? (maxCh >= 8 ? '7.1' : maxCh >= 6 ? '5.1' : 'stereo') : settings.layout;
+    layoutKey = LAYOUTS[want].n <= maxCh ? want : 'stereo';
+    layout = LAYOUTS[layoutKey];
+    try {
+      ctx.destination.channelCount = layout.n;
+      ctx.destination.channelCountMode = 'explicit';
+      ctx.destination.channelInterpretation = 'discrete';
+    } catch (e) { layoutKey = 'stereo'; layout = LAYOUTS.stereo; }
+    spatials.forEach((h) => pan(h, false));
+  }
+  function applyLevels() {
+    if (!ctx) return;
+    for (const k of Object.keys(BASE)) bus[k].gain.setTargetAtTime(BASE[k] * LEVELS[settings.levels[k]], ctx.currentTime, 0.1);
+    master.gain.setTargetAtTime(muted ? 0 : MASTER, ctx.currentTime, 0.05);
+  }
+  function ensure() {
+    if (!ctx) {
+      try {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        master = wide(ctx.createGain());
+        // soft limiter: linear up to 0.6, then a gentle tanh knee that never passes 1.0
+        const pre = wide(ctx.createGain()), clip = wide(ctx.createWaveShaper()), N = 2048, curve = new Float32Array(N);
+        pre.gain.value = 0.5;
+        for (let i = 0; i < N; i++) { const s2 = ((i / (N - 1)) * 2 - 1) * 2, a = Math.abs(s2); curve[i] = a < 0.6 ? s2 : Math.sign(s2) * (0.6 + 0.38 * Math.tanh((a - 0.6) / 0.38)); }
+        clip.curve = curve; clip.oversample = '2x';
+        master.connect(pre); pre.connect(clip); clip.connect(ctx.destination);
+        for (const k of Object.keys(BASE)) { bus[k] = wide(ctx.createGain()); bus[k].connect(master); }
+        applyLayout(); applyLevels(); makeNoise(); decodeVoices(); startAmbience();
+      } catch (e) { ctx = null; }
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  const rel = (az) => az - listener() + settings.turn;
+  function pan(h, smooth) {
+    const g = panGains(h.az == null ? 0 : rel(h.az), layout, h.az == null ? 1 : h.spread);
+    const t = ctx.currentTime;
+    h.gs.forEach((n, c) => (smooth ? n.gain.setTargetAtTime(g[c], t, 0.05) : n.gain.setValueAtTime(g[c], t)));
+  }
+  // place a mono node at an azimuth (null = everywhere) on a bus; returns a handle that can move
+  function place(node, busName, az, spread = 0) {
+    const m = ctx.createChannelMerger(W), gs = [];
+    for (let c = 0; c < W; c++) { const g = ctx.createGain(); g.gain.value = 0; node.connect(g); g.connect(m, 0, c); gs.push(g); }
+    m.connect(bus[busName]);
+    const h = { az, spread, gs, set(a) { h.az = a; pan(h, true); }, dispose() { try { node.disconnect(); m.disconnect(); } catch (e) { /* gone */ } spatials.delete(h); } };
+    pan(h, false); spatials.add(h);
+    return h;
+  }
+  const spot = (busName, az, spread = 0) => { const input = ctx.createGain(); return { input, h: place(input, busName, az, spread) }; };
+  const later = (h, secs) => setTimeout(() => h.dispose(), secs * 1000 + 300);
+
+  // ------------------------------------------------------------------ building blocks
+  function makeNoise() {
+    const len = ctx.sampleRate * 4;
+    for (const kind of ['white', 'pink', 'brown']) {
+      const b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        if (kind === 'white') d[i] = w;
+        else if (kind === 'pink') { b0 = 0.997 * b0 + w * 0.029591; b1 = 0.985 * b1 + w * 0.032534; b2 = 0.95 * b2 + w * 0.048056; d[i] = (b0 + b1 + b2 + w * 0.05) * 2.2; }
+        else { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+      }
+      noise[kind] = b;
+    }
+  }
+  const src = (kind, loop = false) => { const s = ctx.createBufferSource(); s.buffer = noise[kind]; s.loop = loop; return s; };
+  const filt = (type, f, Q = 0.7) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = Q; return n; };
+  const gain = (v) => { const n = ctx.createGain(); n.gain.value = v; return n; };
+  const chain = (...nodes) => { for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]); return nodes[nodes.length - 1]; };
+  function env(g, t0, a, peak, d) { g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); }
+  // one-shot tone at an azimuth
+  function tone(f, dur, type = 'sine', vol = 0.2, delay = 0, f2 = null, az = focus, busName = 'fx', into = null) {
+    if (muted || !ensure()) return;
+    const t0 = ctx.currentTime + delay, o = ctx.createOscillator(), g = gain(0);
+    o.type = type; o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    env(g, t0, 0.01, vol, dur); o.connect(g);
+    if (into) g.connect(into); else later(place(g, busName, az), delay + dur);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  // one-shot filtered noise burst at an azimuth
+  function burst(kind, dur, type, f, Q, vol, delay = 0, az = focus, busName = 'fx', a = 0.005, into = null) {
+    if (muted || !ensure()) return;
+    const t0 = ctx.currentTime + delay, s = src(kind), g = gain(0);
+    env(g, t0, a, vol, dur); chain(s, filt(type, f, Q), g);
+    if (into) g.connect(into); else later(place(g, busName, az), delay + dur);
+    s.start(t0, Math.random() * 3, dur + 0.1);
+  }
+
+  // ------------------------------------------------------------------ ambience (starts on first click)
+  const amb = {};
+  function startAmbience() {
+    const t = ctx.currentTime;
+    const room = src('brown', true); const roomOut = chain(room, filt('lowpass', 200), gain(0.07)); place(roomOut, 'amb', null); room.start(t);
+    const hum = ctx.createOscillator(); hum.frequency.value = 50; const hg = gain(0.012); hum.connect(hg); place(hg, 'amb', null); hum.start(t);
+    const hum2 = ctx.createOscillator(); hum2.type = 'triangle'; hum2.frequency.value = 100.5; const hg2 = gain(0.004); hum2.connect(hg2); place(hg2, 'amb', null); hum2.start(t);
+    const vent = src('pink', true), vg = gain(0.02); chain(vent, filt('bandpass', 900, 0.6), vg); place(vg, 'amb', 200, 0.4); vent.start(t);
+    amb.nextHiss = t + 8; amb.timer = spot('fx', places.timer ?? 0);
+  }
+  function ambienceUpdate() {
+    const t = ctx.currentTime;
+    if (t > amb.nextHiss) { amb.nextHiss = t + 12 + Math.random() * 18; burst('white', 1.6, 'highpass', 2500, 0.6, 0.05, 0, Math.random() * 360, 'amb', 0.3); }
+  }
+
+  // ------------------------------------------------------------------ music (A minor, builds as time runs out)
+  const mus = { on: false, level: 0, nextBeat: 0, step: 0, oscs: [] };
+  const BPM = [76, 84, 100, 116, 128];
+  const BASS = [55, 55, 55, 65.41, 55, 55, 49, 41.2];
+  const ARP = [220, 261.63, 329.63, 440, 329.63, 261.63];
+  function startMusic() {
+    if (mus.on || !ensure()) return;
+    mus.on = true;
+    const t = ctx.currentTime;
+    mus.out = gain(0); mus.out.gain.linearRampToValueAtTime(1, t + 5); place(mus.out, 'music', null);
+    mus.padF = filt('lowpass', 320, 1.5); mus.padG = gain(0.05); chain(mus.padF, mus.padG, mus.out);
+    for (const [f, d] of [[55, 0], [82.41, 3], [110, -4], [130.81, 2]]) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(mus.padF); o.start(t); mus.oscs.push(o);
+    }
+    const lfo = ctx.createOscillator(), depth = gain(90); lfo.frequency.value = 0.06; lfo.connect(depth); depth.connect(mus.padF.frequency); lfo.start(t); mus.oscs.push(lfo);
+    mus.nextBeat = t + 0.5; mus.step = 0;
+  }
+  function note(f, t, dur, type, vol, cutoff) {
+    const o = ctx.createOscillator(), g = gain(0); o.type = type; o.frequency.value = f;
+    env(g, t, 0.01, vol, dur); chain(o, filt('lowpass', cutoff, 2), g, mus.out); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function musicUpdate(state) {
+    if (!mus.on || mus.ended) return;
+    const left = state.left, L = left <= 60 ? 4 : left <= 120 ? 3 : left <= 300 ? 2 : (left <= 600 || state.elapsed > 240) ? 1 : 0;
+    if (L !== mus.level) { mus.level = L; mus.padF.frequency.setTargetAtTime([320, 420, 650, 900, 1200][L], ctx.currentTime, 2); }
+    const t = ctx.currentTime, eighth = 30 / BPM[L];
+    while (mus.nextBeat < t + 0.25) {
+      const b = mus.nextBeat, s = mus.step++;
+      if (L >= 1 && s % 2 === 0) note(BASS[(s / 2) % 8], b, eighth * 1.6, 'sawtooth', 0.11, 420 + L * 120);
+      if (L >= 2) { const n = src('white'), g = gain(0); env(g, b, 0.002, s % 2 ? 0.035 : 0.015, 0.04); chain(n, filt('highpass', 7000), g, mus.out); n.start(b, Math.random() * 3, 0.08); }
+      if (L >= 3) note(ARP[s % ARP.length] * (s % 16 >= 12 ? 1.5 : 1), b, eighth * 0.9, 'triangle', 0.035, 2400);
+      if (L >= 4 && s % 2 === 0) { // heartbeat
+        for (const [dt, v] of [[0, 0.32], [0.22, 0.2]]) { const o = ctx.createOscillator(), g = gain(0); o.frequency.setValueAtTime(70, b + dt); o.frequency.exponentialRampToValueAtTime(38, b + dt + 0.18); env(g, b + dt, 0.005, v, 0.2); chain(o, g, mus.out); o.start(b + dt); o.stop(b + dt + 0.3); }
+      }
+      mus.nextBeat += eighth;
+    }
+  }
+  function endMusic(won) {
+    if (!mus.on || mus.ended) return;
+    mus.ended = true;
+    const t = ctx.currentTime;
+    if (won) {
+      mus.padG.gain.setTargetAtTime(0, t, 0.6);
+      [110, 138.59, 164.81, 220, 277.18].forEach((f, i) => { const o = ctx.createOscillator(), g = gain(0); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * 0.12); g.gain.linearRampToValueAtTime(0.06, t + 1.5); g.gain.setTargetAtTime(0, t + 6, 1.5); chain(o, filt('lowpass', 1800), g, mus.out); o.start(t + i * 0.12); o.stop(t + 14); });
+    } else {
+      mus.oscs.forEach((o) => { try { o.frequency.exponentialRampToValueAtTime(Math.max(5, o.frequency.value * 0.25), t + 3); } catch (e) { /* lfo */ } });
+      mus.padG.gain.setTargetAtTime(0, t + 1.5, 0.8);
+      const o = ctx.createOscillator(), g = gain(0); o.frequency.setValueAtTime(60, t); o.frequency.exponentialRampToValueAtTime(25, t + 2.5); env(g, t, 0.02, 0.5, 2.5); chain(o, g, mus.out); o.start(t); o.stop(t + 3);
+    }
+  }
+
+  // ------------------------------------------------------------------ voices
+  const vq = []; let speaking = null;
+  function decodeVoices() {
+    for (const [id, v] of Object.entries(VOICES)) {
+      try {
+        const bin = atob(v.src.split(',')[1]), u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        ctx.decodeAudioData(u8.buffer).then((b) => { buffers[id] = b; pump(); }, () => {});
+      } catch (e) { /* skip clip */ }
+    }
+  }
+  function chime(az, t) { [[659.25, 0], [523.25, 0.42]].forEach(([f, d]) => { const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = gain(0); o.frequency.value = f; o2.frequency.value = f * 2.01; const g2 = gain(0.25); o2.connect(g2); g2.connect(g); env(g, t + d, 0.005, 0.22, 1.3); o.connect(g); later(place(g, 'voice', az), 2.5); o.start(t + d); o2.start(t + d); o.stop(t + d + 1.4); o2.stop(t + d + 1.4); }); }
+  function voiceChain(style, s) {
+    if (style === 'phone') { const ws = ctx.createWaveShaper(), c = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 1.8); } ws.curve = c; return chain(s, filt('highpass', 380), filt('lowpass', 3300), gain(1.6), ws, gain(1.5)); }
+    if (style === 'pa') {
+      const pre = chain(s, filt('highpass', 220), filt('lowpass', 5200)), out = gain(1);
+      pre.connect(out);
+      for (const [dt, v] of [[0.11, 0.3], [0.23, 0.18], [0.37, 0.1]]) { const d = ctx.createDelay(1); d.delayTime.value = dt; chain(pre, d, gain(v), out); }
+      return out;
+    }
+    if (style === 'system') { const pre = chain(s, filt('highpass', 300), filt('lowpass', 6000)), out = gain(1.2); pre.connect(out); const d = ctx.createDelay(1); d.delayTime.value = 0.09; chain(pre, d, gain(0.25), out); return out; }
+    if (style === 'evil') {
+      const pre = chain(s, filt('highpass', 120)), rm = gain(0), mod = ctx.createOscillator(), out = gain(1.2);
+      mod.frequency.value = 38; mod.connect(rm.gain); pre.connect(rm); rm.connect(out); chain(pre, gain(0.45), out); mod.start(); s.addEventListener('ended', () => mod.stop());
+      const d = ctx.createDelay(1); d.delayTime.value = 0.16; chain(out, d, gain(0.25), out);
+      return chain(out, filt('lowpass', 4200));
+    }
+    return s;
+  }
+  function pump() {
+    if (speaking || !vq.length || !ctx) return;
+    const v = vq[0];
+    if (!buffers[v.id]) return; // still decoding: try again when it's ready
+    vq.shift();
+    const s = ctx.createBufferSource(); s.buffer = buffers[v.id];
+    const out = voiceChain(v.style, s), h = place(out, 'voice', v.az ?? null);
+    const lead = v.style === 'pa' ? 1.5 : 0.15, t0 = ctx.currentTime + lead;
+    if (v.style === 'pa') chime(v.az ?? null, ctx.currentTime);
+    s.start(t0);
+    speaking = { id: v.id, s, h, end: t0 + s.buffer.duration };
+    const meta = VOICES[v.id];
+    setTimeout(() => onSub(meta.who, meta.text, v.az ?? null, s.buffer.duration), lead * 1000);
+    s.onended = () => { h.dispose(); if (speaking && speaking.s === s) speaking = null; v.done && v.done(); setTimeout(pump, 500); };
+  }
+  function speak(id, opt = {}) { if (!ensure()) return; vq.push({ id, ...opt }); pump(); }
+  function stopVoice() { if (speaking) { try { speaking.s.stop(); } catch (e) { /* stopped */ } onSub(null); } }
+
+  // ------------------------------------------------------------------ the desk phone ringing
+  let ringing = null;
+  function ring(az, rings, onDone) {
+    if (!ensure()) return;
+    stopRing();
+    const sp = spot('fx', az);
+    ringing = { sp, left: rings, next: ctx.currentTime + 0.2, onDone };
+  }
+  function stopRing(answered = true) { if (ringing) { const r = ringing; ringing = null; later(r.sp.h, 1); if (!answered && r.onDone) r.onDone(); } }
+  function ringUpdate() {
+    if (!ringing) return;
+    const t = ctx.currentTime;
+    if (ringing.next < t + 0.3) {
+      if (ringing.left-- <= 0) { stopRing(false); return; }
+      for (const d of [0, 0.6]) for (const f of [400, 450]) { const o = ctx.createOscillator(), g = gain(0); o.frequency.value = f; g.gain.setValueAtTime(0, ringing.next + d); g.gain.linearRampToValueAtTime(0.09, ringing.next + d + 0.01); g.gain.setValueAtTime(0.09, ringing.next + d + 0.39); g.gain.linearRampToValueAtTime(0, ringing.next + d + 0.4); o.connect(g); g.connect(ringing.sp.input); o.start(ringing.next + d); o.stop(ringing.next + d + 0.45); }
+      ringing.next += 3;
+    }
+  }
+
+  // ------------------------------------------------------------------ bomb sounds
+  const LAMP_HZ = { red: 392, blue: 523.25, green: 659.25, yellow: 783.99 };
+  let morse = null;
+  const BOMB = {
+    snip: (az) => { burst('white', 0.05, 'highpass', 3500, 0.7, 0.4, 0, az); tone(2400, 0.04, 'square', 0.05, 0, 1200, az); },
+    clunk: (az) => { tone(90, 0.18, 'sine', 0.4, 0, 50, az); burst('white', 0.04, 'bandpass', 1800, 1.5, 0.25, 0, az); },
+    key: (az) => { tone(1300, 0.07, 'square', 0.05, 0, null, az); burst('white', 0.02, 'bandpass', 3000, 2, 0.12, 0, az); },
+    lamp: (az, c) => tone(LAMP_HZ[c] || 440, 0.32, 'triangle', 0.12, 0, null, az),
+    morse: (az, on) => {
+      if (!ensure()) return;
+      if (!morse) { const o = ctx.createOscillator(), g = gain(0); o.frequency.value = 680; o.connect(g); morse = { g, h: place(g, 'fx', az) }; o.start(); }
+      morse.g.gain.setTargetAtTime(on && !muted ? 0.09 : 0, ctx.currentTime, 0.006);
+    },
+  };
+  function boom() {
+    if (muted || !ensure()) return;
+    const t = ctx.currentTime;
+    const s = src('brown'), lp = filt('lowpass', 1800), g = gain(0);
+    lp.frequency.setValueAtTime(3000, t); lp.frequency.exponentialRampToValueAtTime(90, t + 3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.6, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.5);
+    chain(s, lp, g); later(place(g, 'fx', null), 5); s.start(t, 0, 4.6);
+    const o = ctx.createOscillator(), og = gain(0); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(22, t + 2.5); env(og, t, 0.01, 0.9, 2.5); o.connect(og); later(place(og, 'fx', null), 3); o.start(t); o.stop(t + 3);
+    for (let i = 0; i < 25; i++) burst('white', 0.03 + Math.random() * 0.08, 'bandpass', 1500 + Math.random() * 4000, 2, 0.15 + Math.random() * 0.2, 0.3 + Math.random() * 2.5, Math.random() * 360);
+  }
+  function buzzer(az) { tone(140, 0.5, 'sawtooth', 0.2, 0, null, az); tone(146, 0.5, 'sawtooth', 0.18, 0, null, null); }
+
+  // ------------------------------------------------------------------ tests for the facilitator
+  function speakerTest(onStep) {
+    if (!ensure()) return;
+    const list = layout.sp, step = 1.2;
+    list.forEach(([c, , name], i) => {
+      setTimeout(() => onStep(`${name} (channel ${c + 1})`, i, list.length), i * step * 1000);
+      const t = ctx.currentTime + i * step, s = src('pink'), g = gain(0), m = ctx.createChannelMerger(W);
+      env(g, t, 0.02, 0.35, 0.8); chain(s, g); g.connect(m, 0, c); m.connect(bus.fx);
+      s.start(t, 0, 1); setTimeout(() => { try { m.disconnect(); } catch (e) { /* gone */ } }, (i + 1) * step * 1000 + 500);
+    });
+    setTimeout(() => onStep(null), list.length * step * 1000 + 200);
+  }
+  function directionPing(az) { burst('pink', 0.35, 'bandpass', 1500, 0.4, 0.4, 0, az, 'fx', 0.01); tone(1046, 0.25, 'sine', 0.06, 0, null, az); }
+
+  // ------------------------------------------------------------------ public
+  return {
+    LAYOUTS,
+    unlock: ensure,
+    tap() { if (!ensure()) return null; const an = ctx.createAnalyser(); an.fftSize = 2048; master.connect(an); return an; },
+    toggleMute() { muted = !muted; applyLevels(); return muted; },
+    get muted() { return muted; },
+    setPlaces(p) { Object.assign(places, p); },
+    setFocus(az) { focus = az; },
+
+    click() { tone(1400, 0.05, 'square', 0.04); },
+    key() { tone(900, 0.06, 'sine', 0.1); burst('white', 0.025, 'bandpass', 3000, 1.5, 0.12); },
+    open() { tone(520, 0.08, 'sine', 0.07); tone(780, 0.1, 'sine', 0.05, 0.05); },
+    error() { tone(190, 0.35, 'square', 0.11); tone(140, 0.4, 'square', 0.09, 0.12); },
+    good() { [660, 880, 1320].forEach((f, i) => tone(f, 0.25, 'sine', 0.13, i * 0.09)); },
+    win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.6, 'triangle', 0.14, i * 0.13, null, null)); },
+    lose() { tone(300, 1.6, 'sawtooth', 0.1, 0, 60, null); },
+    bomb(name, az, arg) { if (!muted && ensure() && BOMB[name]) BOMB[name](az, arg); },
+    tick(az, fast) { tone(fast ? 2000 : 1600, 0.035, 'square', fast ? 0.07 : 0.05, 0, null, az); },
+    boom, buzzer,
+    morseOff() { if (morse) morse.g.gain.setTargetAtTime(0, ctx.currentTime, 0.01); },
+    startMusic,
+    endGame(won) {
+      endMusic(won); stopRing(true); if (morse) morse.g.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+    },
+    update(state) { if (!ctx) return; ambienceUpdate(); musicUpdate(state); ringUpdate(); if (spatials.size) { const L = listener(); if (L !== this._L) { this._L = L; spatials.forEach((h) => pan(h, true)); } } },
+    speak, stopVoice, get speakingId() { return speaking ? speaking.id : null; }, voiceReady: (id) => !!buffers[id],
+    ring, stopRing, get ringing() { return !!ringing; },
+    speakerTest, directionPing,
+    // facilitator settings
+    info() { return { layout: layout.name, key: layoutKey, setting: settings.layout, channels: maxCh, turn: settings.turn, levels: settings.levels, started: !!ctx }; },
+    cycleLayout() { const o = ['auto', 'stereo', '5.1', '7.1']; settings.layout = o[(o.indexOf(settings.layout) + 1) % o.length]; save(); applyLayout(); },
+    turn(d) { settings.turn = ((settings.turn + d + 540) % 360) - 180; save(); spatials.forEach((h) => pan(h, true)); },
+    cycleLevel(k) { settings.levels[k] = (settings.levels[k] + 1) % LEVELS.length; save(); applyLevels(); },
+    levelPct: (k) => Math.round(LEVELS[settings.levels[k]] * 100),
+  };
+}

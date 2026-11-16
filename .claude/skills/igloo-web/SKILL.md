@@ -1,0 +1,46 @@
+---
+name: "igloo-web"
+description: "Use when building or changing a WebView (three.js, single offline HTML file) game in web/games/ for the Igloo 360° room."
+---
+
+# Building content for Chris's Igloo
+
+Chris's Igloo is a continuous circular 360° screen at right angles to a projected floor, run by Igloo Core Engine on a PC with an RTX A4000-class GPU. Claude can't reach the machine: build here, Chris copies one file across and loads it. Proven on "Into the Machine" (fly-through) and "Lockdown" (cyber escape room).
+
+## Hard constraints (learned on the real Igloo)
+- **Mouse only.** Chris controls it from a Microsoft Surface via Igloo Control Panel > Cast Mouse. **Keystrokes do not reach the page.** Everything must work by clicking: on-screen keyboards, clickable keypads, arrow buttons. Keyboard support is only an optional extra for laptop testing.
+- **Nothing interactive on the floor.** Igloo's cursor moves across a flat 2D canvas where the floor is a separate square under only part of the screen strip, so the pointer can't move naturally onto the floor. The floor is scenery only. Keep all clickable objects and panels on the screen band (roughly −20° to +20° from eye level).
+- **Floor orientation:** standard equirectangular output is correct (other workspaces and this page agree once Igloo is set up). Keep a `?floorspin=1` URL escape hatch that rotates only the floor region 180° in the projection shader, but default it off. Don't build floor calibration UIs.
+- **It's a circle, not walls.** In instructions, describe positions by what's on screen ("below the door", "at Alex's desk"), never "the right-hand wall".
+- No F-keys or Escape for facilitator controls (Escape also stops Igloo casting). Put a facilitator menu behind a clickable in-scene object (e.g. a wall clock): pause, +5 min, sound, restart (click twice), show answers (click twice). Win/lose screens get a "Play again" button.
+
+## Delivery format
+- **One self-contained offline HTML file.** Bundle three.js (pinned version, e.g. 0.170.0) with esbuild into an IIFE, inline it into an HTML template (escape `</script`). No CDN, no server, no internet needed.
+- **Output a 2:1 equirectangular image** filling the window. Render the 3D world with a `CubeCamera` (HalfFloat cube target, ~1536 default, `?cube=2048` for 8K), then a full-screen shader maps each output pixel to a direction: `lon=(u-.5)*2π+yaw, lat=(v-.5)π, d=(cos lat·sin lon, sin lat, −cos lat·cos lon)` (0° = −z = front, clockwise from above).
+- **Bloom** via EffectComposer + UnrealBloomPass + OutputPass. Use `NoToneMapping` so UI panels keep exact colours; set the bloom threshold to ~1.0 and keep panel/screen colours ≤0.93 so white UI doesn't glow; emissive lights and LEDs use HDR colours >1.
+- **Laptop preview mode** (auto when aspect < 1.95, or `?mode=preview`): wrap the output texture onto a 3D cylinder + floor and let the user drag to look and click. `?mode=igloo` forces Igloo output. F2 toggles, F3 gives an outside view.
+- **Loading on the Igloo** (give Chris these steps): copy the file to e.g. `C:\IglooContent\`; Add Content > WebView; URL `file:///C:/IglooContent/<file>.html?mode=igloo&cube=2048`; Resolution 7680 x 3840; Dynamic Browser Resolution off; Custom FPS 60 if offered; Effects > Add Effect > True Perspective; Control Panel > Cast Mouse, then click the WebView to focus it. Troubleshooting URL options: `&bloom=0` if it stutters, `&yaw=90` to rotate the scene.
+
+## Interaction pattern
+- Map a click from page coordinates to a world direction using the inverse of the projection (equirect formula above; in preview, ray from the preview camera). Raycast against invisible hitbox meshes (`visible=false` still raycasts).
+- Clicking an object opens a **close-up panel**: a 1600x1000 canvas texture on a plane ~2.4 m wide at 2 m, placed horizontally towards the object at eye level, `depthTest:false`, with a dimming sphere behind. Use an immediate-mode GUI: `ui.region(x,y,w,h,id,fn)` registers click/hover areas each redraw; close button top-right; clicking outside closes (unless `noClose`).
+- Draw an in-scene reticle where the page thinks the pointer is, plus a hover label (`?cursor=0` hides the reticle).
+- In-world monitors mirror their app by drawing the same app into a smaller canvas (stub ui) every ~0.5 s.
+- Audio: synthesised WebAudio beeps; unlock on first click.
+
+## Text must fit its container
+- Use a `fitT` helper that shrinks the font until the text fits a max width, for every button label, sign, sticky note and single-line label. Use wrapping for paragraphs, and lay out stacked items from measured line counts, not fixed spacing.
+- Before delivering, run an audit: monkeypatch `fillText` to log any text extending past its canvas, and render every panel/texture to PNG contact sheets and look at them.
+- Don't give away puzzle answers in UI labels (e.g. don't say "coded letter (from the whiteboard)").
+
+## Visual quality
+- Realistic rooms are achievable procedurally: canvas-noise textures (plaster, carpet tiles, wood, ceiling tiles), `RoomEnvironment` PMREM at low intensity, a few point lights placed ~0.75 m below the ceiling (not at it, to avoid hotspots), soft radial-gradient contact shadows under furniture, lots of small props. Check that planes aren't hidden inside their frame boxes.
+
+## Testing (cloud container)
+- Playwright Chromium with `--use-angle=swiftshader --enable-unsafe-swiftshader`; use low `cube` (256–512) for speed. Expose a `window.__x` test hook with `clientOf(id)` (object → page coords via the inverse mapping) and `panelClient(px,py)` (panel canvas coords → page coords), then play the whole experience with real `page.mouse.click` calls. Capture panel canvases via `toDataURL`.
+- Frames are slow in swiftshader, so the game clock runs slower than real time: test timeouts by setting state directly.
+
+## Puzzle/teaching design that worked
+- Tie each puzzle to a real lesson (phishing, weak passwords from personal facts, Caesar cipher, USB baiting, firewall logs + asset register → isolate the infected host).
+- A voicemail intro that frames the story, two-tier hints on an in-scene phone, time penalties for wrong answers, and a "What you practised" summary on the win screen.
+- Provide an answer sheet in the reply and behind the facilitator menu.
