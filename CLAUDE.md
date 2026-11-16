@@ -60,3 +60,15 @@ cd web && npm run icons                     # every icon -> web/icons/out/
 ```
 
 The Unity editor must be closed for batch mode on the same project.
+
+Generated Unity content (scenes, prefab, printables) is rebuilt from code; each command is also an **Igloo >** menu item:
+
+```bash
+# Regenerate generated Unity content (each is also an Igloo > ... menu item)
+"$UNITY" -batchmode -quit -projectPath unity/IglooUnity -executeMethod IglooCore.Editor.IglooSetup.RunAll -logFile -
+"$UNITY" -batchmode -quit -projectPath unity/IglooUnity -executeMethod Igloo.Lockdown.Editor.LockdownSceneBuilder.Build -logFile -
+"$UNITY" -batchmode -quit -projectPath unity/IglooUnity -executeMethod Igloo.Launcher.Editor.LauncherBuilder.Build -logFile -
+"$UNITY" -batchmode -quit -projectPath unity/IglooUnity -executeMethod Igloo.Lockdown.Editor.LockdownPrintables.Generate -logFile -
+# play-mode tests (need graphics, so no -nographics); pictures land in Builds/snapshots/
+"$UNITY" -batchmode -projectPath unity/IglooUnity -runTests -testPlatform PlayMode -testResults Builds/tests-play.xml -logFile -
+```

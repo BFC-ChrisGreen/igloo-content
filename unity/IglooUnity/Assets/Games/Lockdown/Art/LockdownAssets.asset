@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18e2b0b4f82bf6048b5593808c469b93, type: 3}
+  m_Name: LockdownAssets
+  m_EditorClassIdentifier: Igloo.Lockdown::Igloo.Lockdown.LockdownAssets
+  logo: {fileID: 2800000, guid: 965b3f0b753c2dc43a9e20109b05145d, type: 3}
+  whiteboard: {fileID: 2800000, guid: 6fc2cb32193a18440a6fa827eff4ad05, type: 3}
+  photo: {fileID: 2800000, guid: 1ffc3859a9d74124daf5c570d485dd3c, type: 3}
+  cert: {fileID: 2800000, guid: 9b0eb6cd2bee90e4ea0ff03863365263, type: 3}
+  notice: {fileID: 2800000, guid: 0e82e89bd00e5ec42bd9c8deda78f28b, type: 3}
+  printout: {fileID: 2800000, guid: b2bbb6f73b2e3654f9be6fb46b053f43, type: 3}
+  usbLabel: {fileID: 2800000, guid: ea536b5566a7b3a4bb58b8d9513a8eb1, type: 3}
+  posterClick: {fileID: 2800000, guid: b60c1b4b464eb8345aea9cc168021993, type: 3}
+  posterLock: {fileID: 2800000, guid: ed69990b6841b6e4f9adac227115d2b2, type: 3}
+  doorSign: {fileID: 2800000, guid: df374719be095cf4e89f95a96a8df919, type: 3}
+  sticky: {fileID: 2800000, guid: 084a43de42da52942be6a4603170de58, type: 3}
+  binders: {fileID: 2800000, guid: 2291a5e46b129ed4aa5f2c98ede999a1, type: 3}
+  keyboard: {fileID: 2800000, guid: 3b22a84f46ed60345acac4a600c673dc, type: 3}
+  voices:
+  - id: alex1
+    who: Alex (voicemail)
+    text: Hi, it's Alex. I'm stuck on a train and I've just seen the alert. We've got ransomware! Someone needs to get into the server room and use the kill switch to cut the infected machine off the network. The door code is split three ways. IT Security will send the first digit once the phishing in my inbox is dealt with. Sam has the second digit on their PC. And the third is on the whiteboard, encrypted the usual way. Oh, and don't plug in anything you find lying around. Good luck!
+    clip: {fileID: 8300000, guid: 4b889b6ee65110940977dbf981b88d85, type: 3}
+  - id: alex2
+    who: Alex (phone)
+    text: It's Alex again. I can see the encryption spreading on my phone. Remember, the door code is three digits. One from IT Security, one from Sam's computer, and one from the whiteboard. Please hurry!
+    clip: {fileID: 8300000, guid: 46c3e95c445a4d141b4a89686377d07d, type: 3}
+  - id: pa_start
+    who: Building announcement
+    text: Attention all staff. A cyber attack is in progress, and the building network is in lockdown. Please do not switch off any computers. IT staff, report to the server room immediately.
+    clip: {fileID: 8300000, guid: 1f868dac61582ff479406ea252f6c000, type: 3}
+  - id: pa_warn
+    who: Building announcement
+    text: Warning. File encryption has been detected on most company servers. Five minutes until total shutdown.
+    clip: {fileID: 8300000, guid: d2c1deb386065c94391e38917902c8a4, type: 3}
+  - id: pa_win
+    who: Building announcement
+    text: Attention all staff. The cyber attack has been contained, and the lockdown is over. Thank you, everyone.
+    clip: {fileID: 8300000, guid: 580814234c728e546a340b68b457156e, type: 3}
+  - id: evil1
+    who: Unknown voice
+    text: Hello, Northgate. Your network belongs to us now. Soon, every file you own will be encrypted. Tick, tock.
+    clip: {fileID: 8300000, guid: c9cc672b4157f2443a9d99e0bc7fb32e, type: 3}
+  - id: evil_door
+    who: Unknown voice
+    text: Clever. You found the door code. But which machine is mine?
+    clip: {fileID: 8300000, guid: 5ef31c5da32f9374889bc206ecbaa1d4, type: 3}
+  - id: evil2
+    who: Unknown voice
+    text: Two minutes left. You will never find me in time.
+    clip: {fileID: 8300000, guid: df43b81fb25c8c64284fbfad3f5efdb8, type: 3}
+  - id: evil_lose
+    who: Unknown voice
+    text: Encryption complete. Your files are ours now. Check your screens for payment instructions.
+    clip: {fileID: 8300000, guid: 815e49e0927209a4e827903325da6cd2, type: 3}

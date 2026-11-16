@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 781bb57f58690924e9f53b30f3707ff6, type: 3}
+  m_Name: IglooFonts
+  m_EditorClassIdentifier: IglooCore.Runtime::IglooCore.IglooFonts
+  ui: {fileID: 11400000, guid: 0aadd10fa320db44f9f1f677bd46ab96, type: 2}
+  mono: {fileID: 11400000, guid: 7d3766fb14724824c88fcee50fe2a993, type: 2}
+  monoBold: {fileID: 11400000, guid: 9dd79ba38e5c7b64b9eed0be91f63222, type: 2}
+  hand: {fileID: 11400000, guid: 8cbac2da2051cd24ab7df2b8bf2bb5b2, type: 2}

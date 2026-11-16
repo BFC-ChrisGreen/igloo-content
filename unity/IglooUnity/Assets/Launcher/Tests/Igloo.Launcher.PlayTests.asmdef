@@ -1,0 +1,16 @@
+{
+    "name": "Igloo.Launcher.PlayTests",
+    "rootNamespace": "Igloo.Launcher.Tests",
+    "references": ["Igloo.Launcher", "Igloo.Lockdown", "IglooCore.Runtime", "Unity.TextMeshPro",
+                   "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime",
+                   "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

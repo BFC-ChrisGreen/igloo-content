@@ -41,10 +41,19 @@ class Font:
         return ' '.join(d)
 
 
+def first(*paths):
+    """First font file that exists (Linux fonts first, then Windows equivalents)."""
+    for p in paths:
+        if os.path.exists(p):
+            return p
+    raise FileNotFoundError('none of these fonts found: ' + ', '.join(paths))
+
+
 FD = '/usr/share/fonts/opentype/inter/'
-BLACK = Font(FD + 'InterDisplay-Black.otf')
-SEMI = Font(FD + 'Inter-SemiBold.otf')
-SERIF = Font('/usr/share/fonts/truetype/freefont/FreeSerifBold.ttf')
+WIN = 'C:/Windows/Fonts/'
+BLACK = Font(first(FD + 'InterDisplay-Black.otf', WIN + 'ariblk.ttf'))
+SEMI = Font(first(FD + 'Inter-SemiBold.otf', WIN + 'seguisb.ttf', WIN + 'arialbd.ttf'))
+SERIF = Font(first('/usr/share/fonts/truetype/freefont/FreeSerifBold.ttf', WIN + 'georgiab.ttf', WIN + 'timesbd.ttf'))
 
 
 def tile(defs, bg, body, title, tag, title_font=BLACK, title_fill='#fff', tag_fill='#9aa4ae', title_size=150, glow=None):

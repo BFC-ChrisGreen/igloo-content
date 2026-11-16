@@ -1,0 +1,23 @@
+{
+    "name": "IglooCore.Runtime",
+    "rootNamespace": "IglooCore",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Klak.Spout.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        { "name": "com.igloo.toolkit", "expression": "0.0.0", "define": "IGLOO_TOOLKIT" }
+    ],
+    "noEngineReferences": false
+}
