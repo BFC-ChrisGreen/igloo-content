@@ -417,7 +417,7 @@ export function createApps(G, sfx, room, host) {
         T(x, 'The owner, Pour Decisions  ·  18:47', 250, 250, 30, A.ESPRESSO, 700);
         button(x, ui, 250, 290, 300, 64, '▶  Play message', 'play', () => {
           S7.played = true; sfx.click();
-          try { const u = new SpeechSynthesisUtterance(VOICEMAIL); u.lang = 'en-GB'; u.volume = 1; u.rate = 0.98; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* no speech available */ }
+          sfx.stopVoice(); sfx.speak('voicemail', { always: true });
         }, { ...on(A.ORANGE), size: 26 });
         wrap(x, '"' + VOICEMAIL + '"', 80, 410, w - 180, 27, 40, '#2a2a2a');
       } else {
@@ -575,5 +575,5 @@ export function createApps(G, sfx, room, host) {
     },
     onClose() { S9.confirm = null; },
   };
-  return { questions, shoebox, model, measures, charts, compare, phone, laptop, intro, win, lose, menu, say, S1, S2, S3, S4, S5, S6, S8 };
+  return { questions, shoebox, model, measures, charts, compare, phone, laptop, intro, win, lose, menu, say, S1, S2, S3, S4, S5, S6, S7, S8 };
 }

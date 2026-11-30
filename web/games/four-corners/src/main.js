@@ -6,6 +6,8 @@ import { createUI, CW, CH } from './ui.js';
 import { createApps, createGame, ORDER, CHECKS, HINTS } from './apps.js';
 import { connectRemote } from './igloo-remote.js';
 import { createAudio } from './audio.js';
+import { createSubs } from './subs.js';
+import { CFG } from './engine.js';
 import { dirAt, redraw } from './util.js';
 import * as A from './art.js';
 import * as D from './data.js';
@@ -16,7 +18,11 @@ const E = createEngine({ bloom: 0.6, bloomRadius: 0.45, bloomThreshold: 1.0 });
 const room = buildRoom(E.world, E.renderer);
 const ui = createUI(E.rig);
 setupDesktop(E, ui, { meshes: () => [] });
-const sfx = createAudio();
+const subs = createSubs(E.rig);
+const sfx = createAudio({
+  listener: () => (DESKTOP ? (E.pView.yaw * 180) / Math.PI : PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
+  subtitle: (who, text, secs) => subs.show(who, text, secs),
+});
 const G = createGame(parseFloat(q.get('time')) || 30);
 const showCursor = q.get('cursor') !== '0';
 E.shared.floorSpin.value = q.get('floorspin') === '1' ? 1 : 0;
@@ -42,6 +48,7 @@ const OBJECTS = {
 };
 for (const s of D.SITES) OBJECTS['site:' + s.id] = [`${s.name}: compare the four corners`, () => { apps.S6.focus = s.id; return apps.compare; }];
 const label = (id) => OBJECTS[id][0];
+{ const az = {}; for (const h of room.hit) { const c = new THREE.Vector3().setFromMatrixPosition(h.matrixWorld); az[h.userData.id] = ((Math.atan2(c.x, -c.z) * 180) / Math.PI + 360) % 360; } sfx.setPlaces(az); }
 const centre = (m) => new THREE.Vector3().setFromMatrixPosition(m.matrixWorld);
 
 // ---------------------------------------------------------------- picking and pointer events
@@ -66,7 +73,7 @@ function onClick(cx, cy) {
   if (!dir) return;
   if (ui.app) { if (!ui.click(dir) && !ui.app.noClose) ui.close(); return; }
   const obj = pick(dir);
-  if (obj && canUse(obj.userData.id)) { sfx.open(); ui.open(OBJECTS[obj.userData.id][1](), centre(obj)); }
+  if (obj && canUse(obj.userData.id)) { sfx.open(); sfx.station(obj.userData.id); ui.open(OBJECTS[obj.userData.id][1](), centre(obj)); }
 }
 addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
 addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
@@ -87,14 +94,23 @@ addEventListener('keydown', (e) => {
 
 // ---------------------------------------------------------------- game events
 let lastSec = -1, flash = 0;
-G.on('start', () => ui.close());
+G.on('start', () => { ui.close(); setTimeout(() => { if (!apps.S7.played) sfx.ring(); }, 1500); });
 G.on('penalty', () => { flash = 1; });
-G.on('find', () => { sfx.win(); });
+// where each station is stamped when it's completed
+const STAMP = { questions: 'cork', clean: 'shoebox', model: 'till', measures: 'measures', charts: 'tv' };
+G.on('find', (k) => {
+  sfx.stamp(STAMP[k] || 'site:' + apps.S6.focus);
+  const n = ORDER.filter((o) => G.found[o]).length;
+  setTimeout(() => sfx.speak(n === ORDER.length ? 'all' : n === 3 ? 'three' : 'st_' + k, { light: true }), 900);
+});
+// she checks in as time runs down (only for times the game actually passes through)
+const CHECKINS = [[600, 't10'], [300, 't5'], [60, 't1']].filter(([s]) => s < G.total - 30);
 G.on('win', () => {
+  sfx.stopVoice(); sfx.endGame(true); setTimeout(() => sfx.speak('win', { ring: true }), 1500);
   sfx.win(); room.setMood('won'); room.setSign('SIGNED OFF', '#9fe6c4'); room.fixTV();
   setTimeout(() => ui.open(apps.win, dirAt(0)), 1800);
 });
-G.on('lose', () => { sfx.lose(); room.setMood('lost'); room.setSign("TIME'S UP", '#ff7a5a'); ui.open(apps.lose, dirAt(0)); });
+G.on('lose', () => { sfx.stopVoice(); sfx.endGame(false); setTimeout(() => sfx.speak('lose', { ring: true }), 1800); sfx.lose(); room.setMood('lost'); room.setSign("TIME'S UP", '#ff7a5a'); ui.open(apps.lose, dirAt(0)); });
 
 const stub = { region: () => false, get hover() { return null; }, dirty() {} };
 const drawScreen = (t, app) => redraw(t, (x, w, h) => { x.scale(w / CW, h / CH); app.draw(x, stub, CW, CH); });
@@ -114,6 +130,7 @@ function frame(now) {
       lastSec = sec;
       room.setSign(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, sec <= 120 ? (sec % 2 ? '#ffb27a' : '#ff6a4a') : '#f6efe0');
       if (sec <= 60) sfx.tick();
+      while (CHECKINS.length && sec <= CHECKINS[0][0]) sfx.speak(CHECKINS.shift()[1], { ring: true });
     }
   }
   flash = Math.max(0, flash - dt * 2.5);
@@ -122,6 +139,8 @@ function frame(now) {
   if (screenT > 0.5) { screenT = 0; drawScreens(); }
   room.update(dt, t);
   ui.update(dt);
+  subs.update(dt);
+  sfx.update({ left: G.left, started: G.started && !G.over, paused });
   if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${G.started ? (G.over ? (G.won ? 'signed off' : "time's up") : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} left`) : 'not started'}${paused ? ' · paused' : ''} · drag to look, click to use · F1 help`;
   else hud.hidden = true;
   E.render();
@@ -131,7 +150,7 @@ requestAnimationFrame(frame);
 
 // test hooks
 window.__fc = {
-  A, D, E, G, ui, apps, room, host,
+  A, D, E, G, ui, apps, room, host, sfx, subs,
   panelPNG() { const p = E.rig.children.find((c) => c.renderOrder === 901); return p.material.map.userData.canvas.toDataURL(); },
   clientOf(id) { const m = room.hit.find((h) => h.userData.id === id); return E.dirToClient(centre(m)); },
   regionIds() { return ui.regions.map((r) => r.id); },
