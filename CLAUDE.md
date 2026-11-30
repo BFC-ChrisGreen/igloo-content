@@ -10,10 +10,27 @@ unity/IglooUnity/            the Unity project (one project, one scene per game)
     Runtime/  Editor/  Prefabs/  Audio/  Tests/
   Assets/Games/<GameName>/   one folder per game: Scenes/ Scripts/ Art/ Audio/ Docs/
   Assets/Launcher/           start scene that lists and launches every game
-web/games/<game>/            the original three.js WebView games (single offline HTML builds)
+web/games/<game>/            the three.js WebView games: source only (src/, build.mjs, template.html, voices/make.py)
+web/games.json               the list of web games (title, blurb, printables, guides): read by the package script
+web/scripts/package.mjs      fills Built-Games/ from the builds (`npm run package`)
 web/icons/                   home-screen icon generator (SVG + PNG for every game)
+tools/igloo-remote/          Igloo Remote: Go relay for a Surface trackpad / facilitator screen, its web page, the
+                             game connector (game-connector/igloo-remote.js) and the built Windows exe
+Built-Games/                 GENERATED: every web game built and ready to run, plus printables, tutor guides,
+                             icons, logos and the Igloo Remote exe. Don't edit by hand.
 docs/                        printables (manuals, rulebooks), logos, facilitator notes
+docs/games/<game>/           per-game tutor guides, character sheets and design notes (not in LFS)
 ```
+
+## If you're new here (people and their Claudes)
+
+This repo is shared with contributors. To get going:
+
+1. Read this file, then `.claude/skills/igloo-web/SKILL.md` before touching `web/`.
+2. **To use a game**, take it from `Built-Games/` (its README says how to load it in the Igloo).
+3. **To change or add a game**, work in `web/games/<game>/src/`, build with `cd web && npm install && npm run build`, test, then refresh `Built-Games/` with `npm run package` and commit both the source and `Built-Games/`.
+4. Work on a branch and open a pull request into `master`. Don't push to `master` directly.
+5. If you clone without Git LFS, PNGs and PDFs outside `Built-Games/` and `docs/games/` are pointer files. Install Git LFS and run `git lfs pull` before running `npm run package`, or it will skip them (it keeps their last committed copy).
 
 ## Which skill to use
 
@@ -38,8 +55,22 @@ docs/                        printables (manuals, rulebooks), logos, facilitator
 - Put anything two games could use in `IglooCore`, not in a game folder.
 - After C# changes, compile-check in batch mode (below) and fix every error and warning you introduced.
 - You can't see the Igloo or the Unity editor. Say clearly what Chris needs to check by eye: layout, lighting, how it looks in the room.
-- Don't commit build output (`Builds/`, `web/games/*/dist/`) or anything in `Library/`.
-- New game checklist: scene in `Assets/Games/<Name>/`, entry in the Launcher, icon in `web/icons/make_icons.py`, printables in `docs/`, a short `Docs/README.md` with how to run it and the answers.
+- Don't commit build output (`Builds/`, `web/games/*/dist/`) or anything in `Library/`. The one exception is `Built-Games/`, which only `npm run package` writes. Refresh it when a game changes in a way people should get, not on every small commit: each refresh adds the built files (~60 MB in total) to the history again.
+- New Unity game checklist: scene in `Assets/Games/<Name>/`, entry in the Launcher, icon in `web/icons/make_icons.py`, printables in `docs/`, a short `Docs/README.md` with how to run it and the answers.
+- New web game checklist: folder in `web/games/<id>/` (copy the closest existing game as a starting point), an entry in `web/games.json`, an icon function in `web/icons/make_icons.py`, the Igloo Remote adapter in `main.js`, printables or a tutor guide in `docs/games/<id>/`, a row in the README games table, then `npm run icons` and `npm run package`.
+
+## How the web games are built (shared patterns)
+
+There is no shared library: each game has its own copy of the common modules, so games can change independently. When you fix something in a common module, check whether the other games need the same fix.
+
+- `engine.js`: the cube camera, the equirectangular projection for the Igloo, laptop preview (`?mode=preview`) and desktop mode (`?mode=desktop`, also set by the `-desktop.html` build), URL options (`cube`, `bloom`, `yaw`, `floorspin`, `remote`).
+- `ui.js`: the close-up panel with the immediate-mode GUI (`ui.region` click areas) and the in-scene pointer.
+- `desk.js`: drag-to-look and zoom for desktop mode.
+- `audio.js`: everything is synthesised in the browser. Every game except The Audit and Cleared for Upload has a surround-aware mixer (stereo, 5.1, 7.1), ambience placed at azimuths round the room, music that builds as time runs out and ducks under speech, and a soft limiter on the master. Copy After Hours or Four Corners when adding sound. Those two still only have simple beeps.
+- Voices: `voices/make.py` synthesises the lines with Piper (`pip install piper-tts`; en_GB voices in `~/piper-voices` or `PIPER_VOICES`) and writes `src/voices.js` with the clips embedded, so the game stays one file. The WAV/MP3 files are ignored.
+- `igloo-remote.js`: the Igloo Remote connector. The master copy is `tools/igloo-remote/game-connector/igloo-remote.js`; each game has a copy in `src/`. `main.js` calls `connectRemote(E, { id, title, state(), cmd() })`. The protocol is in `tools/igloo-remote/README.md`.
+- Test hooks: each game exposes `window.__<x>` (for example `__fc` in Four Corners, `__esc` in Lockdown) with `clientOf(id)` and `clientOfRegion(id)`, so Playwright can play the game with real clicks. Test with Chromium and `--use-angle=swiftshader --enable-unsafe-swiftshader` at a low `cube` value.
+- The Hollow Crown embeds its cutscene videos (`videos/*.webm`) at build time; its character sheets come from `sheets/make.py`.
 
 ## Commands
 
@@ -56,7 +87,11 @@ Unity version: see `unity/IglooUnity/ProjectSettings/ProjectVersion.txt`. Set `U
 
 # web games
 cd web && npm install && npm run build      # each game -> web/games/<game>/dist/
-cd web && npm run icons                     # every icon -> web/icons/out/
+cd web && npm run icons                     # every icon -> web/icons/out/ (PNGs need Python Playwright)
+cd web && npm run package                   # build every game, then refresh Built-Games/
+
+# Igloo Remote (needs Go 1.24+): rebuild the Windows exe after changing tools/igloo-remote/
+cd tools/igloo-remote && GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o "Igloo Remote.exe" .
 ```
 
 The Unity editor must be closed for batch mode on the same project.

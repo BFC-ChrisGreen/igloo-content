@@ -1,0 +1,23 @@
+{
+  "_about": "Every web game in the repo. scripts/package.mjs uses this to fill Built-Games/ and write its README. Add a new game here when you add it to web/games/.",
+  "games": [
+    { "id": "lockdown", "title": "Lockdown", "about": "Cyber escape room: phishing, weak passwords, a Caesar cipher and a door code.", "length": "15 to 20 minutes" },
+    { "id": "the-audit", "title": "The Audit", "about": "Find the security problems in an office.", "length": "20 minutes" },
+    { "id": "torchlight", "title": "Torchlight", "about": "Explore a dark room by torchlight (ghost story, good for showing the room off).", "length": "10 to 15 minutes" },
+    { "id": "defuse", "title": "Defuse", "about": "Bomb-defusal communication game: one group at the wall, the others read the printed manual.", "length": "10 minutes a round",
+      "printables": ["web/games/defuse/dist/defuse-manual.html", "docs/printables/defuse-manual.pdf"] },
+    { "id": "the-heist", "title": "The Heist", "about": "Two-player stealth: one on a controller, one guiding from the Surface.", "length": "15 minutes" },
+    { "id": "be-the-packet", "title": "Be the Packet", "about": "Networking: follow one HTTPS request hop by hop through Cisco-style devices.", "length": "20 minutes" },
+    { "id": "bulwark", "title": "BULWARK", "about": "Heavy-gun crew teamwork: grids, bearings and triangulation from instruments.", "length": "20 minutes" },
+    { "id": "access-denied", "title": "Access Denied", "about": "Social engineering: check ID badges at a security gate against the printed rulebook.", "length": "15 minutes",
+      "printables": ["web/games/access-denied/dist/access-denied-rulebook.html", "docs/printables/access-denied-rulebook.pdf"] },
+    { "id": "mayday", "title": "MAYDAY", "about": "Crew resource management: land a stricken airliner.", "length": "30 minutes" },
+    { "id": "after-hours", "title": "After Hours", "about": "GCSE maths escape room (Foundation): six locks around a school after hours.", "length": "30 minutes" },
+    { "id": "hollow-crown", "title": "The Hollow Crown", "about": "D&D-style one-shot crypt heist run by a DM, with the Surface as the DM screen. 1 to 4 players.", "length": "about 1 hour", "desktop": false,
+      "printables": ["docs/games/hollow-crown/hollow-crown-character-sheets.html", "docs/games/hollow-crown/hollow-crown-character-sheets.pdf"] },
+    { "id": "cleared-for-upload", "title": "Cleared for Upload", "about": "Aerospace software quality escape room (apprenticeship KSBs K12, K15, S11).", "length": "30 minutes",
+      "guides": "docs/games/cleared-for-upload" },
+    { "id": "four-corners", "title": "Four Corners", "about": "Data analytics escape room in the Pour Decisions café, using the real data pack: clean, model, measure, chart and recommend.", "length": "30 minutes",
+      "guides": "docs/games/four-corners" }
+  ]
+}

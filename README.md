@@ -12,6 +12,8 @@ Games and teaching experiences for the B&FC Igloo (360° screen + floor, Igloo C
 
 ## Web games
 
+**Ready to run:** every game is built in [`Built-Games/`](Built-Games/) with its printables, tutor guides, icons and the Igloo Remote. Start there if you just want to use them.
+
 | Game | Topic | Printables |
 |---|---|---|
 | Lockdown | cyber escape room | – |
@@ -24,11 +26,11 @@ Games and teaching experiences for the B&FC Igloo (360° screen + floor, Igloo C
 | Access Denied | social engineering at a security gate | `docs/printables/access-denied-rulebook.pdf` |
 | MAYDAY | crew resource management: land a stricken airliner | – |
 | After Hours | after-hours office security walk-round | – |
-| The Hollow Crown | DM-run fantasy adventure (Surface as DM screen) | – |
+| The Hollow Crown | DM-run fantasy adventure (Surface as DM screen) | `docs/games/hollow-crown/` (character sheets) |
 | Cleared for Upload | spotting what's safe to post online | `docs/games/cleared-for-upload/` (tutor guide) |
 | Four Corners | data analytics escape room (Pour Decisions data pack) | `docs/games/four-corners/` (tutor guide) |
 
-Build: `cd web && npm install && npm run build`. Output is `web/games/<game>/dist/<game>.html` (most games also build a `<game>-desktop.html` for laptops and classrooms).
+Build: `cd web && npm install && npm run build`. Refresh `Built-Games/` with `npm run package`. Output is `web/games/<game>/dist/<game>.html` (most games also build a `<game>-desktop.html` for laptops and classrooms).
 
 The Hollow Crown's cutscenes are in `web/games/hollow-crown/videos/` and are embedded at build time, so its HTML is about 13 MB.
 Load in ICE as a WebView: `file:///C:/IglooContent/<game>.html?mode=igloo&cube=2048`, resolution 7680 x 3840.

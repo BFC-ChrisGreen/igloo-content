@@ -1,0 +1,50 @@
+# Built games
+
+Ready-to-run copies of every web game in this repo. Each `.html` file is a complete game that works offline: no install, no internet, no server.
+
+**Don't edit these files.** They're generated from the source in `web/games/` by `web/scripts/package.mjs` (`cd web && npm run package`). Change the source, then re-run the package script.
+
+## Games
+
+| Game | What it is | Length | Extras |
+|---|---|---|---|
+| [Lockdown](lockdown.html) | Cyber escape room: phishing, weak passwords, a Caesar cipher and a door code. | 15 to 20 minutes | – |
+| [The Audit](the-audit.html) | Find the security problems in an office. | 20 minutes | – |
+| [Torchlight](torchlight.html) | Explore a dark room by torchlight (ghost story, good for showing the room off). | 10 to 15 minutes | – |
+| [Defuse](defuse.html) | Bomb-defusal communication game: one group at the wall, the others read the printed manual. | 10 minutes a round | print: `Printables/defuse-manual.pdf` |
+| [The Heist](the-heist.html) | Two-player stealth: one on a controller, one guiding from the Surface. | 15 minutes | – |
+| [Be the Packet](be-the-packet.html) | Networking: follow one HTTPS request hop by hop through Cisco-style devices. | 20 minutes | – |
+| [BULWARK](bulwark.html) | Heavy-gun crew teamwork: grids, bearings and triangulation from instruments. | 20 minutes | – |
+| [Access Denied](access-denied.html) | Social engineering: check ID badges at a security gate against the printed rulebook. | 15 minutes | print: `Printables/access-denied-rulebook.pdf` |
+| [MAYDAY](mayday.html) | Crew resource management: land a stricken airliner. | 30 minutes | – |
+| [After Hours](after-hours.html) | GCSE maths escape room (Foundation): six locks around a school after hours. | 30 minutes | – |
+| [The Hollow Crown](hollow-crown.html) | D&D-style one-shot crypt heist run by a DM, with the Surface as the DM screen. 1 to 4 players. | about 1 hour | no desktop version; print: `Printables/hollow-crown-character-sheets.pdf` |
+| [Cleared for Upload](cleared-for-upload.html) | Aerospace software quality escape room (apprenticeship KSBs K12, K15, S11). | 30 minutes | tutor guide in `Tutor guides/` |
+| [Four Corners](four-corners.html) | Data analytics escape room in the Pour Decisions café, using the real data pack: clean, model, measure, chart and recommend. | 30 minutes | tutor guide in `Tutor guides/` |
+
+## Running a game in the Igloo
+
+1. Copy the `.html` file (and `Igloo Remote/` if you use it) to the Igloo PC, e.g. `C:\IglooContent\`.
+2. In Igloo Core Engine: **Add Content > WebView**, URL `file:///C:/IglooContent/<game>.html?mode=igloo&cube=2048`.
+3. Resolution **7680 x 3840**, Dynamic Browser Resolution **off**, Custom FPS 60 if offered.
+4. **Effects > Add Effect > True Perspective**.
+5. On the Surface: **Igloo Control Panel > Cast Mouse**, then click the WebView once to focus it.
+
+If it stutters add `&bloom=0` to the URL. To turn the scene round, add `&yaw=90` (any angle). The facilitator menu is behind an object in the scene, usually the wall clock; each game's start screen says where.
+
+## On a normal PC or laptop
+
+Open a file from `Desktop versions/` in Chrome or Edge. Drag to look round (or arrow keys), mouse wheel to zoom, click a screen once to zoom in. F1 shows help. The Hollow Crown has no desktop version.
+
+## Igloo Remote (optional)
+
+`Igloo Remote/Igloo Remote.exe` is a small Windows server for the Igloo PC (no install). Run it, then open the address it shows on the Surface or a phone on the same network and enter the room PIN. It gives a trackpad for the wall without Cast Mouse, and, with the facilitator passcode, a facilitator screen for any game (timer, pause, extra time, messages to the wall, hints and answers) and the DM screen for The Hollow Crown.
+
+Games only connect to it when loaded with `&remote=<igloo-pc-ip>:8800` added to the URL. See `Igloo Remote/README.txt`. Its source is in `tools/igloo-remote/`.
+
+## Other folders
+
+- `Printables/`: manuals, rulebooks, facilitator sheets and character sheets. The HTML versions print to PDF from Chrome or Edge.
+- `Tutor guides/`: session guides for tutors (Word and PDF).
+- `Icons/`: an SVG and a PNG for each game, for Igloo home-screen buttons.
+- `Logos/`: the B&FC Group logo used on start screens.
