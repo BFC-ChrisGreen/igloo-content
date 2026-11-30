@@ -6,6 +6,7 @@
 // The desktop versions only connect when ?remote is given.
 import * as THREE from 'three';
 import { DESKTOP } from './engine.js';
+import { fromLauncher, goHome } from './allgames.js';
 
 export function connectRemote(E, A) {
   const q = new URLSearchParams(location.search);
@@ -31,6 +32,7 @@ export function connectRemote(E, A) {
         if (m.cmd === 'about') about();
         else if (pad.handle(m)) { /* trackpad */ }
         else if (m.cmd === 'say') { banner(String(m.text || '').slice(0, 220)); A.chime && A.chime(); }
+        else if (m.cmd === 'action' && m.id === '__home') goHome();
         else if (A.cmd && !/^dm/.test(m.cmd)) A.cmd(m);
       } catch (e) { console.warn('remote command failed', e); }
       if (m.cmd !== 'pointer' && m.cmd !== 'dmping') setTimeout(sendState, 60);
@@ -41,6 +43,8 @@ export function connectRemote(E, A) {
     if (!A.state) return;
     let s;
     try { s = A.state(); } catch (e) { s = { phase: 'error', note: String(e) }; }
+    // opened from the launcher: the Surface can go back to the list of games
+    if (fromLauncher && s && s.phase !== 'error') s = { ...s, actions: [...(s.actions || []), { id: '__home', label: '\u25C0 All games', confirm: true }] };
     say({ type: 'state', id: A.id, title: A.title, ...s });
   }
   setInterval(sendState, 1000);

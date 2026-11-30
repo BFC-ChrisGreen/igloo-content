@@ -36,3 +36,7 @@
 # so GitHub's "Download ZIP" and a plain clone give real files rather than LFS pointers.
 Built-Games/** -filter -diff -merge
 docs/games/** -filter -diff -merge
+
+# Windows scripts keep Windows line endings
+*.cmd text eol=crlf
+*.bat text eol=crlf

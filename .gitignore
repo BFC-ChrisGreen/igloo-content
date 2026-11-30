@@ -31,3 +31,4 @@ tools/igloo-remote/igloo-remote-pin.txt
 tools/igloo-remote/igloo-remote-facilitator-code.txt
 web/package-lock.json
 __pycache__/
+web/launcher/dist/

@@ -12,6 +12,8 @@ import { dirAt, redraw } from './util.js';
 import * as A from './art.js';
 import * as D from './data.js';
 import { onLogo } from './logo.js';
+import { homeButton } from './allgames.js';
+const HOME_AT = [60, 904]; // where the All games button sits on the menu panel
 
 const q = new URLSearchParams(location.search);
 const E = createEngine({ bloom: 0.6, bloomRadius: 0.45, bloomThreshold: 1.0 });
@@ -36,6 +38,8 @@ const host = {
   isMuted: () => sfx.muted,
 };
 const apps = createApps(G, sfx, room, host);
+// opened from the launcher: an 'All games' button at the bottom left of the facilitator menu
+{ const d0 = apps.menu.draw; apps.menu.draw = function (x, ui, w, h) { d0.call(this, x, ui, w, h); homeButton(x, ui, HOME_AT[0], HOME_AT[1]); }; }
 const OBJECTS = {
   cork: ["The owner's questions (cork board)", () => apps.questions],
   shoebox: ['The data pack', () => apps.shoebox],

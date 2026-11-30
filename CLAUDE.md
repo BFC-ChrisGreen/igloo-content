@@ -13,9 +13,12 @@ unity/IglooUnity/            the Unity project (one project, one scene per game)
 web/games/<game>/            the three.js WebView games: source only (src/, build.mjs, template.html, voices/make.py)
 web/games.json               the list of web games (title, blurb, printables, guides): read by the package script
 web/scripts/package.mjs      fills Built-Games/ from the builds (`npm run package`)
+web/launcher/                the Igloo games launcher (Built-Games/index.html): a ring of every game in games.json;
+                             one WebView in ICE runs every game
 web/icons/                   home-screen icon generator (SVG + PNG for every game)
 tools/igloo-remote/          Igloo Remote: Go relay for a Surface trackpad / facilitator screen, its web page, the
                              game connector (game-connector/igloo-remote.js) and the built Windows exe
+tools/igloo-pc/              setup for the Igloo PC: a self-updating copy of Built-Games and the launcher in ICE
 Built-Games/                 GENERATED: every web game built and ready to run, plus printables, tutor guides,
                              icons, logos and the Igloo Remote exe. Don't edit by hand.
 docs/                        printables (manuals, rulebooks), logos, facilitator notes
@@ -58,7 +61,7 @@ This repo is shared with contributors. To get going:
 - You can't see the Igloo or the Unity editor. Say clearly what Chris needs to check by eye: layout, lighting, how it looks in the room.
 - Don't commit build output (`Builds/`, `web/games/*/dist/`) or anything in `Library/`. The one exception is `Built-Games/`, which only `npm run package` writes. Refresh it when a game changes in a way people should get, not on every small commit: each refresh adds the built files (~60 MB in total) to the history again.
 - New Unity game checklist: scene in `Assets/Games/<Name>/`, entry in the Launcher, icon in `web/icons/make_icons.py`, printables in `docs/`, a short `Docs/README.md` with how to run it and the answers.
-- New web game checklist: folder in `web/games/<id>/` (copy the closest existing game as a starting point), an entry in `web/games.json`, an icon function in `web/icons/make_icons.py`, the Igloo Remote adapter in `main.js`, printables or a tutor guide in `docs/games/<id>/`, a row in the README games table, then `npm run icons` and `npm run package`.
+- New web game checklist: folder in `web/games/<id>/` (copy the closest existing game as a starting point; keep `allgames.js` and the `HOME_AT` hook in `main.js`), an entry in `web/games.json` (this also puts it in the launcher), an icon function in `web/icons/make_icons.py`, the Igloo Remote adapter in `main.js`, printables or a tutor guide in `docs/games/<id>/`, a row in the README games table, then `npm run icons` and `npm run package`.
 
 ## How the web games are built (shared patterns)
 
@@ -69,6 +72,7 @@ There is no shared library: each game has its own copy of the common modules, so
 - `desk.js`: drag-to-look and zoom for desktop mode.
 - `audio.js`: everything is synthesised in the browser. Every game except The Audit and Cleared for Upload has a surround-aware mixer (stereo, 5.1, 7.1), ambience placed at azimuths round the room, music that builds as time runs out and ducks under speech, and a soft limiter on the master. Copy After Hours or Four Corners when adding sound. Those two still only have simple beeps.
 - Voices: `voices/make.py` synthesises the lines with Piper (`pip install piper-tts`; en_GB voices in `~/piper-voices` or `PIPER_VOICES`) and writes `src/voices.js` with the clips embedded, so the game stays one file. The WAV/MP3 files are ignored.
+- `allgames.js`: moving between the launcher and the games in the same WebView. It carries the Igloo settings in the address (`mode`, `cube`, `bloom`, `yaw`, `floorspin`, `remote`, `cursor`) and adds `from=launcher`, which shows the **All games** button (click twice) on the facilitator menu. Each game's `main.js` wraps `apps.menu.draw` to add it at `HOME_AT` (bottom left, or the title bar where a menu is full); The Hollow Crown has it on the DM screen. The master copy is `web/launcher/src/allgames.js`. Check the button doesn't cover anything when you change a menu.
 - `igloo-remote.js`: the Igloo Remote connector. The master copy is `tools/igloo-remote/game-connector/igloo-remote.js`; each game has a copy in `src/`. `main.js` calls `connectRemote(E, { id, title, state(), cmd() })`. The protocol is in `tools/igloo-remote/README.md`.
 - Test hooks: each game exposes `window.__<x>` (for example `__fc` in Four Corners, `__esc` in Lockdown) with `clientOf(id)` and `clientOfRegion(id)`, so Playwright can play the game with real clicks. Test with Chromium and `--use-angle=swiftshader --enable-unsafe-swiftshader` at a low `cube` value.
 - The Hollow Crown embeds its cutscene videos (`videos/*.webm`) at build time; its character sheets come from `sheets/make.py`.

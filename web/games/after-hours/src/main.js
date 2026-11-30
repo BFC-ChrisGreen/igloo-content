@@ -10,6 +10,8 @@ import { buildSchool } from './school.js';
 import { onLogo } from './logo.js';
 import * as D from './data.js';
 import { dirAt, redraw, canvasTex, fitT, wrap, rr, UI } from './util.js';
+import { homeButton } from './allgames.js';
+const HOME_AT = [60, 904]; // where the All games button sits on the menu panel
 
 const q = new URLSearchParams(location.search);
 const E = createEngine({ bloom: 0.45, bloomRadius: 0.5, bloomThreshold: 1.0 });
@@ -91,6 +93,8 @@ function alarm() {
 }
 const stations = createStations(E.rig, ST, host);
 const apps = createApps(ST, sfx, host);
+// opened from the launcher: an 'All games' button at the bottom left of the facilitator menu
+{ const d0 = apps.menu.draw; apps.menu.draw = function (x, ui, w, h) { d0.call(this, x, ui, w, h); homeButton(x, ui, HOME_AT[0], HOME_AT[1]); }; }
 
 // ---------------------------------------------------------------- pointer
 let downAt = null;

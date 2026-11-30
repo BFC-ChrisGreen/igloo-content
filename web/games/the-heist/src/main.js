@@ -10,6 +10,8 @@ import { buildMuseum, animateFigure } from './level.js';
 import * as HS from './heist.js';
 import { dirAt, redraw, canvasTex, fitT, wrap, rr, UI } from './util.js';
 import { onLogo } from './logo.js';
+import { homeButton } from './allgames.js';
+const HOME_AT = [1172, 3]; // in the title bar, where this menu has room
 
 const { tc, tileOf, TILE } = HS;
 const q = new URLSearchParams(location.search);
@@ -98,6 +100,8 @@ const host = {
 };
 const consoles = createConsoles(E.rig, S, host);
 const apps = createApps(G, S, sfx, host);
+// opened from the launcher: an 'All games' button at the bottom left of the facilitator menu
+{ const d0 = apps.menu.draw; apps.menu.draw = function (x, ui, w, h) { d0.call(this, x, ui, w, h); homeButton(x, ui, HOME_AT[0], HOME_AT[1]); }; }
 const hooks = { setupSound() {} };
 
 // ---------------------------------------------------------------- input: controller (Gamepad API) and keyboard for laptop testing

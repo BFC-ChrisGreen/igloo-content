@@ -3,7 +3,7 @@
   "private": true,
   "description": "Single-file offline WebView games for the Igloo. Each game in games/<name> builds to games/<name>/dist/.",
   "scripts": {
-    "build": "for d in games/*/; do (cd \"$d\" && node build.mjs) || exit 1; done",
+    "build": "for d in games/*/ launcher/; do (cd \"$d\" && node build.mjs) || exit 1; done",
     "icons": "python3 icons/make_icons.py && python3 icons/render.py",
     "package": "npm run build && node scripts/package.mjs"
   },

@@ -8,6 +8,8 @@ import { createAudio } from './audio.js';
 import { dirAt, redraw, canvasTex, fitT, wrap, rr, T, UI } from './util.js';
 import * as A from './art.js';
 import { onLogo } from './logo.js';
+import { homeButton } from './allgames.js';
+const HOME_AT = [1172, 3]; // in the title bar, where this menu has room
 
 const q = new URLSearchParams(location.search);
 const E = createEngine({ bloom: 0.55, bloomRadius: 0.4, bloomThreshold: 1.0 });
@@ -45,6 +47,8 @@ const host = {
 };
 let messages = ['alex1'], audioStatus = null;
 const apps = createApps(G, sfx, room, host);
+// opened from the launcher: an 'All games' button at the bottom left of the facilitator menu
+{ const d0 = apps.menu.draw; apps.menu.draw = function (x, ui, w, h) { d0.call(this, x, ui, w, h); homeButton(x, ui, HOME_AT[0], HOME_AT[1]); }; }
 const OBJECTS = {
   alexPC: ["Alex's computer", () => apps.inbox],
   samPC: ["Sam's computer", () => apps.lock],

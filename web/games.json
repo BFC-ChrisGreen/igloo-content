@@ -17,7 +17,7 @@
       "printables": ["docs/games/hollow-crown/hollow-crown-character-sheets.html", "docs/games/hollow-crown/hollow-crown-character-sheets.pdf"] },
     { "id": "cleared-for-upload", "title": "Cleared for Upload", "about": "Aerospace software quality escape room (apprenticeship KSBs K12, K15, S11).", "length": "30 minutes",
       "guides": "docs/games/cleared-for-upload" },
-    { "id": "four-corners", "title": "Four Corners", "about": "Data analytics escape room in the Pour Decisions café, using the real data pack: clean, model, measure, chart and recommend.", "length": "30 minutes",
+    { "id": "four-corners", "title": "Four Corners", "about": "Data analytics escape room in the Pour Decisions café, using the real data pack.", "length": "30 minutes",
       "guides": "docs/games/four-corners" }
   ]
 }

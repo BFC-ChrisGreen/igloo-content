@@ -1,6 +1,7 @@
 // The Dungeon Master's panel on the wall (scenes, map and tokens, initiative, dice) and the banners everyone reads.
 import * as THREE from 'three';
 import { canvasTex, redraw, rr, fitT, wrap, UI, MONO, dirAt } from './util.js';
+import { fromLauncher, homeButton } from './allgames.js';
 import { HEROES, MONSTERS, CONDITIONS, SCENES, CUTSCENES, MUSIC, MAPS } from './data.js';
 
 const BG = '#14110e', EDGE = '#5a4a32', GOLD = '#e8c070', INK = '#f0e6d0', DIM = '#9a8e78', RED = '#e05040', GREEN = '#5ad080';
@@ -116,7 +117,9 @@ export function createDM(rig, map, host, sfx) {
     btn(x, ui, 30, y, 290, 62, sfx.muted ? 'Sound: OFF' : 'Sound: ON', 'mute', () => sfx.toggleMute(), { size: 22 });
     btn(x, ui, 330, y, 380, 62, `Speakers: ${a.setting === 'auto' ? 'Auto (' + a.layout + ')' : a.layout}`, 'spk', () => { sfx.cycleLayout(); sfx.click(); }, { size: 22 });
     btn(x, ui, 720, y, 380, 62, `Effects & voices: ${sfx.levelPct('fx')}%`, 'lvl', () => { sfx.cycleLevel('fx'); sfx.cycleLevel('voice'); sfx.click(); }, { size: 22 });
-    btn(x, ui, 1110, y, 460, 62, D.confirm === 'restart' ? 'Tap again to restart everything' : 'Restart', 'restart', () => { if (D.confirm === 'restart') location.reload(); else D.confirm = 'restart'; }, { size: 22, bg: D.confirm === 'restart' ? '#6a1a14' : undefined });
+    // opened from the launcher: Restart shares its row with the All games button
+    if (fromLauncher) homeButton(x, ui, 1350, y, 220, 62);
+    btn(x, ui, 1110, y, fromLauncher ? 230 : 460, 62, D.confirm === 'restart' ? (fromLauncher ? 'Tap again' : 'Tap again to restart everything') : 'Restart', 'restart', () => { if (D.confirm === 'restart') location.reload(); else D.confirm = 'restart'; }, { size: 22, bg: D.confirm === 'restart' ? '#6a1a14' : undefined });
   }
   function drawMapTab(x, ui, w, h) {
     const MS = 860, MX = 24, MY = 110;

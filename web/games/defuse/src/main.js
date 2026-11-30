@@ -10,6 +10,8 @@ import { createModules } from './modules.js';
 import { makeBomb, DIFFICULTY, answers as __answers, MODULE_NAMES as __MN } from './bomb.js';
 import { dirAt, redraw, canvasTex, fitT, wrap, rr, UI } from './util.js';
 import { onLogo } from './logo.js';
+import { homeButton } from './allgames.js';
+const HOME_AT = [1172, 3]; // in the title bar, where this menu has room
 
 const q = new URLSearchParams(location.search);
 const level = DIFFICULTY[q.get('level')] ? q.get('level') : 'medium';
@@ -65,6 +67,8 @@ const host = {
   directionPing() { showMarker(0); sfx.directionPing(0); setTimeout(() => showMarker(null), 1200); },
 };
 const apps = createApps(G, bomb, sfx, host);
+// opened from the launcher: an 'All games' button at the bottom left of the facilitator menu
+{ const d0 = apps.menu.draw; apps.menu.draw = function (x, ui, w, h) { d0.call(this, x, ui, w, h); homeButton(x, ui, HOME_AT[0], HOME_AT[1]); }; }
 
 function explode() {
   G.over = true; sfx.endGame(false); sfx.stopVoice(); sfx.boom(); room.setMood('boom'); room.setTimer(0, G.strikes, 'boom');

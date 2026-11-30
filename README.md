@@ -14,6 +14,8 @@ Games and teaching experiences for the B&FC Igloo (360° screen + floor, Igloo C
 
 **Ready to run:** every game is built in [`Built-Games/`](Built-Games/) with its printables, tutor guides, icons and the Igloo Remote. Start there if you just want to use them.
 
+**On the Igloo:** `Built-Games/index.html` is a launcher for every game, so ICE needs only one WebView. [`tools/igloo-pc/`](tools/igloo-pc/) sets the Igloo PC up to keep `Built-Games` updated from this repo automatically.
+
 | Game | Topic | Printables |
 |---|---|---|
 | Lockdown | cyber escape room | – |

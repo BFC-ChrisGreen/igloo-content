@@ -20,9 +20,20 @@ Ready-to-run copies of every web game in this repo. Each `.html` file is a compl
 | [After Hours](after-hours.html) | GCSE maths escape room (Foundation): six locks around a school after hours. | 30 minutes | – |
 | [The Hollow Crown](hollow-crown.html) | D&D-style one-shot crypt heist run by a DM, with the Surface as the DM screen. 1 to 4 players. | about 1 hour | no desktop version; print: `Printables/hollow-crown-character-sheets.pdf` |
 | [Cleared for Upload](cleared-for-upload.html) | Aerospace software quality escape room (apprenticeship KSBs K12, K15, S11). | 30 minutes | tutor guide in `Tutor guides/` |
-| [Four Corners](four-corners.html) | Data analytics escape room in the Pour Decisions café, using the real data pack: clean, model, measure, chart and recommend. | 30 minutes | tutor guide in `Tutor guides/` |
+| [Four Corners](four-corners.html) | Data analytics escape room in the Pour Decisions café, using the real data pack. | 30 minutes | tutor guide in `Tutor guides/` |
 
-## Running a game in the Igloo
+## Set up once: the launcher
+
+`index.html` is a launcher: a ring of every game round the room. Set it up in Igloo Core Engine once and you never need another session. Click a game and it opens in the same WebView; in any game, the facilitator menu has **All games** to come back.
+
+1. Keep this folder on the Igloo PC, e.g. `C:\IglooContent\igloo-content\Built-Games\` (see `tools/igloo-pc/` to keep it updated from GitHub automatically).
+2. In ICE: **Add Content > WebView**, URL `file:///C:/IglooContent/igloo-content/Built-Games/index.html?mode=igloo&cube=2048`.
+3. Resolution **7680 x 3840**, Dynamic Browser Resolution **off**, Custom FPS 60 if offered, then **Effects > Add Effect > True Perspective**. Save it. Every game runs inside this one WebView, so they all get these settings.
+4. On the Surface: **Igloo Control Panel > Cast Mouse**, then click the WebView once to focus it.
+
+Anything you add to the launcher's address (`&remote=8800`, `&bloom=0`, `&yaw=90`) is passed on to every game. New games appear in the launcher automatically when this folder is updated.
+
+## Running a single game in the Igloo
 
 1. Copy the `.html` file (and `Igloo Remote/` if you use it) to the Igloo PC, e.g. `C:\IglooContent\`.
 2. In Igloo Core Engine: **Add Content > WebView**, URL `file:///C:/IglooContent/<game>.html?mode=igloo&cube=2048`.
