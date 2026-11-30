@@ -6,6 +6,7 @@ const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 mkdirSync('dist', { recursive: true });
 const html = readFileSync('template.html', 'utf8').replace('/*BUNDLE*/', () => js);
 writeFileSync('dist/access-denied.html', html);
+writeFileSync('dist/access-denied-desktop.html', html.replace('<title>', '<script>window.DEFAULT_MODE = "desktop";</script><title>').replace(/<title>[^<]*<\/title>/, '<title>Access Denied (desktop)</title>'));
 console.log('built', (html.length / 1024).toFixed(0), 'KB');
 const m = await build({ entryPoints: ['src/manual.js'], ...opts });
 writeFileSync('dist/access-denied-rulebook.html', readFileSync('manual.html', 'utf8').replace('/*BUNDLE*/', () => m.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')));

@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import { CFG, PREVIEW, createEngine } from './engine.js';
+import { CFG, PREVIEW, DESKTOP, createEngine } from './engine.js';
+import { setupDesktop } from './desk.js';
 import { buildRoom, SLOTS, MW, MH } from './room.js';
 import { createUI, CW, CH } from './ui.js';
 import { createApps } from './apps.js';
+import { connectRemote } from './igloo-remote.js';
 import { createAudio } from './audio.js';
 import { createModules } from './modules.js';
-import { makeBomb, DIFFICULTY } from './bomb.js';
+import { makeBomb, DIFFICULTY, answers as __answers, MODULE_NAMES as __MN } from './bomb.js';
 import { dirAt, redraw, canvasTex, fitT, wrap, rr, UI } from './util.js';
 import { onLogo } from './logo.js';
 
@@ -16,7 +18,7 @@ const bomb = makeBomb(seed, level);
 const E = createEngine({ bloom: 0.6, bloomRadius: 0.45, bloomThreshold: 1.0 });
 E.shared.floorSpin.value = q.get('floorspin') === '1' ? 1 : 0;
 const sfx = createAudio({
-  listener: () => (PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
+  listener: () => (DESKTOP ? (E.pView.yaw * 180) / Math.PI : PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
   subtitle: (who, text, az, dur) => showSubtitle(who, text, az, dur),
 });
 sfx.setPlaces({ ...SLOTS });
@@ -45,6 +47,7 @@ const env = {
 const mods = createModules(bomb, env);
 const room = buildRoom(E.world, E.renderer, bomb, mods);
 const ui = createUI(E.rig);
+const desk = setupDesktop(E, ui, { meshes: () => [] });
 
 function reload(params) { const p = new URLSearchParams(location.search); for (const [k, v] of Object.entries(params)) (v == null ? p.delete(k) : p.set(k, v)); location.search = p.toString(); }
 const host = {
@@ -111,7 +114,7 @@ addEventListener('pointerup', (e) => { if (downAt && Math.hypot(e.clientX - down
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => { // optional, for laptop testing only
   if (e.key === 'F1') { document.getElementById('help').hidden ^= true; e.preventDefault(); }
-  if (e.key === 'F2') { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
+  if (e.key === 'F2' && !DESKTOP) { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
   if (e.key === 'F3' && PREVIEW) { E.pView.outside = !E.pView.outside; e.preventDefault(); }
 });
 
@@ -183,7 +186,7 @@ function frame(now) {
   subUpdate(dt);
   room.update(dt, t);
   ui.update(dt);
-  if (PREVIEW) hud.textContent = `Preview · ${G.started ? (G.over ? (G.won ? 'disarmed' : 'boom') : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} · strikes ${G.strikes}`) : 'not started'} · drag to look, click to use · F1 help`;
+  if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${G.started ? (G.over ? (G.won ? 'disarmed' : 'boom') : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} · strikes ${G.strikes}`) : 'not started'} · drag to look, click to use · F1 help`;
   else hud.hidden = true;
   E.render();
   requestAnimationFrame(frame);
@@ -201,3 +204,16 @@ window.__df = {
   panelClient(px, py) { const p = E.rig.children.find((c) => c.renderOrder === 901); const v = new THREE.Vector3((px / CW - 0.5) * p.geometry.parameters.width, (0.5 - py / CH) * p.geometry.parameters.height, 0).applyMatrix4(p.matrixWorld); return E.dirToClient(v); },
 };
 void redraw; void fitT; void wrap; void rr; void UI;
+
+// ---------------------------------------------------------------- Igloo Remote: trackpad and facilitator screen on the Surface
+connectRemote(E, { id: 'defuse', title: 'Defuse', chime: () => sfx.click(),
+  state() {
+    const ans = __answers(bomb), info = bomb.info;
+    return { phase: !G.started ? 'intro' : G.over ? (G.won ? 'won' : 'lost') : paused ? 'paused' : 'playing', timer: { left: G.left, total: G.total },
+      caps: { pause: true, time: true, restart: true }, note: 'Keypad # numbers are the symbol order in the manual',
+      steps: bomb.modules.map((m) => ({ name: __MN[m], done: !!host.mods[m].solved, hints: [], answer: ans[m] })),
+      info: [['Serial', info.serial], ['Strikes', String(G.strikes)], ['Indicators', info.indicators.map((i) => `${i.label} ${i.lit ? 'lit' : 'unlit'}`).join(', ') || 'none']],
+      actions: G.started ? [] : [{ id: 'start', label: 'Start the bomb' }] };
+  },
+  cmd(m) { if (m.cmd === 'pause') paused = !!m.on; else if (m.cmd === 'time') G.left = Math.max(5, G.left + (+m.sec || 0)); else if (m.cmd === 'restart') host.restart(); else if (m.cmd === 'action' && m.id === 'start') { sfx.unlock(); host.start(); } },
+});

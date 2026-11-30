@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { CFG, PREVIEW, createEngine } from './engine.js';
+import { CFG, PREVIEW, DESKTOP, createEngine } from './engine.js';
+import { setupDesktop } from './desk.js';
 import { buildRoom, F } from './room.js';
 import { createUI, CW, CH } from './ui.js';
 import { createApps, createGame, SONG, NOTE_HZ } from './apps.js';
+import { connectRemote } from './igloo-remote.js';
 import { createAudio } from './audio.js';
 import { dirAt, redraw, canvasTex, fitT, wrap, rr, UI, hdr } from './util.js';
 import * as A from './art.js';
@@ -13,10 +15,11 @@ const E = createEngine({ bloom: 0.75, bloomRadius: 0.5, bloomThreshold: 1.0 });
 E.shared.floorSpin.value = q.get('floorspin') === '1' ? 1 : 0;
 const room = buildRoom(E.world, E.renderer);
 const ui = createUI(E.rig);
+const desk = setupDesktop(E, ui, { meshes: () => [] });
 const azOf = (v) => (Math.atan2(v.x, -v.z) * 180) / Math.PI;
 const dirOfAz = (az, y = 0) => { const r = (az * Math.PI) / 180; return new THREE.Vector3(Math.sin(r), y, -Math.cos(r)).normalize(); };
 const sfx = createAudio({
-  listener: () => (PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
+  listener: () => (DESKTOP ? (E.pView.yaw * 180) / Math.PI : PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
   subtitle: (who, text, az, dur) => showSubtitle(who, text, az, dur),
 });
 const G = createGame(parseFloat(q.get('time')) || 15);
@@ -222,7 +225,7 @@ addEventListener('pointerup', (e) => { if (downAt && Math.hypot(e.clientX - down
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => { // optional, for laptop testing only
   if (e.key === 'F1') { document.getElementById('help').hidden ^= true; e.preventDefault(); }
-  if (e.key === 'F2') { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
+  if (e.key === 'F2' && !DESKTOP) { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
   if (e.key === 'F3' && PREVIEW) { E.pView.outside = !E.pView.outside; e.preventDefault(); }
 });
 
@@ -328,7 +331,7 @@ function frame(now) {
   subUpdate(dt);
   room.update(dt, t, torchDir);
   ui.update(dt);
-  if (PREVIEW) hud.textContent = `Preview · ${G.started ? (G.over ? (G.won ? 'at peace' : 'midnight') : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} to midnight`) : 'not started'}${paused ? ' · paused' : ''} · drag to look, click to use · F1 help`;
+  if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${G.started ? (G.over ? (G.won ? 'at peace' : 'midnight') : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} to midnight`) : 'not started'}${paused ? ' · paused' : ''} · drag to look, click to use · F1 help`;
   else hud.hidden = true;
   if (shadows) E.renderer.shadowMap.needsUpdate = true;
   E.render();
@@ -350,3 +353,16 @@ window.__tl = {
   },
 };
 void F; void hdr; void redraw; void fitT; void wrap; void rr; void UI;
+
+// ---------------------------------------------------------------- Igloo Remote: trackpad and facilitator screen on the Surface
+const __ANS = { diary: 'On the writing desk to the left.', ghost: 'Hold the beam on her for about a second. "Summon her" makes her appear straight away.', key: 'On the bookshelves behind you on the left, shelf at about eye level, left of centre. It glints in the torch beam.', song: 'D, F, A, E (she gives them in this order, one per catch).' };
+connectRemote(E, { id: 'torch', title: 'Torchlight', chime: () => sfx.click(),
+  state() {
+    const H = globalThis.__REMOTE_HINTS || [], done = { diary: G.diary, ghost: G.notes.length >= 4, key: G.key, song: G.won };
+    return { phase: !G.started ? 'intro' : G.over ? (G.won ? 'won' : 'lost') : paused ? 'paused' : 'playing', timer: { left: G.left, total: G.total },
+      caps: { pause: true, time: true, restart: true }, steps: H.map(([id, name, hs]) => ({ name: id === 'ghost' ? `${name} (${G.notes.length} of 4)` : name, done: !!done[id], hints: hs, answer: __ANS[id] })),
+      info: [['Notes caught', G.notes.length ? G.notes.join(' ') : 'none'], ['Times she got away', String(G.misses)], ['Wrong tunes', String(G.wrongTunes)]],
+      actions: G.started ? [{ id: 'summon', label: 'Summon her now' }] : [{ id: 'start', label: 'Start the game' }] };
+  },
+  cmd(m) { if (m.cmd === 'pause') paused = !!m.on; else if (m.cmd === 'time') G.left = Math.max(5, G.left + (+m.sec || 0)); else if (m.cmd === 'restart') host.restart(); else if (m.cmd === 'action' && m.id === 'start') { sfx.unlock(); G.start(); } else if (m.cmd === 'action' && m.id === 'summon') host.summon(); },
+});

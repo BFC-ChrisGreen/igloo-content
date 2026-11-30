@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { CFG, PREVIEW, createEngine } from './engine.js';
+import { CFG, PREVIEW, DESKTOP, createEngine } from './engine.js';
+import { setupDesktop } from './desk.js';
 import { createUI, CW, CH } from './ui.js';
 import { createAudio } from './audio.js';
 import { createApps } from './apps.js';
+import { connectRemote } from './igloo-remote.js';
 import { createPanels } from './panels.js';
 import { buildStations, buildTunnel } from './devices.js';
 import { makeNet, screens, questions, STATIONS, TRACE } from './net.js';
@@ -15,7 +17,7 @@ const N = makeNet(seed), SCR = screens(N), Q = questions(N);
 const E = createEngine({ bloom: 0.6, bloomRadius: 0.5, bloomThreshold: 1.0 });
 E.shared.floorSpin.value = q.get('floorspin') === '1' ? 1 : 0;
 const sfx = createAudio({
-  listener: () => (PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
+  listener: () => (DESKTOP ? (E.pView.yaw * 180) / Math.PI : PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
   subtitle: (who, text, az, dur, bark) => showSubtitle(who, text, dur, bark),
 });
 
@@ -28,6 +30,7 @@ const { S: ROOMS, exits } = buildStations(N);
 for (const g of Object.values(ROOMS)) { g.visible = false; E.world.add(g); }
 const tunnel = buildTunnel(); E.world.add(tunnel.group);
 const ui = createUI(E.rig);
+const desk = setupDesktop(E, ui, { meshes: () => [] });
 
 const host = {
   start() { if (G.mode !== 'intro') return; ui.close(); sfx.unlock(); sfx.startMusic(); arrive('laptop', true); sfx.speak('n_intro', { style: 'system' }); sfx.speak('sam_1', { style: 'guard', az: 75 }); sfx.speak('n_laptop', { style: 'system' }); },
@@ -175,7 +178,7 @@ addEventListener('pointerup', (e) => { if (downAt && Math.hypot(e.clientX - down
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (e.key === 'F1') { document.getElementById('help').hidden ^= true; e.preventDefault(); }
-  if (e.key === 'F2') { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
+  if (e.key === 'F2' && !DESKTOP) { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
   if (e.key === 'F3' && PREVIEW) { E.pView.outside = !E.pView.outside; e.preventDefault(); }
 });
 
@@ -234,7 +237,7 @@ function frame(now) {
   subUpdate(dt);
   panels.update();
   ui.update(dt);
-  if (PREVIEW) hud.textContent = `Preview · ${G.mode} · ${STATIONS[G.si] ? STATIONS[G.si].title : 'done'} · delay ${Math.round(G.delay)} ms · drag to look, click to use · F1 help`;
+  if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${G.mode} · ${STATIONS[G.si] ? STATIONS[G.si].title : 'done'} · delay ${Math.round(G.delay)} ms · drag to look, click to use · F1 help`;
   else hud.hidden = true;
   E.render();
   requestAnimationFrame(frame);
@@ -249,3 +252,16 @@ window.__bp = {
   ids(which) { return panels.regions(which).map((r) => r.id); },
   clientOfExit(id) { const m = exits.find((e) => e.userData.exit.id === id && e.parent.visible); if (!m) return null; const v = new THREE.Vector3(); m.getWorldPosition(v); return E.dirToClient(v); },
 };
+
+// ---------------------------------------------------------------- Igloo Remote: trackpad and facilitator screen on the Surface
+const __ansFor = (sid) => Q.filter((q) => q.station === sid && q.kind !== 'send').map((q) => (q.kind === 'exit' ? `Click ${q.answer}` : (q.options.find((o) => o.ok) || {}).label)).join(' · ');
+connectRemote(E, { id: 'packet', title: 'Packet', chime: () => sfx.click(),
+  state() {
+    return { phase: G.mode === 'intro' ? 'intro' : G.mode === 'final' ? 'won' : 'playing', untimed: 'Not timed: go at the room\'s pace',
+      caps: { restart: true }, note: G.guided ? 'guided' : 'challenge',
+      steps: STATIONS.map((s, i) => ({ name: s.title, done: G.mode === 'final' || i < G.si, hints: [], answer: __ansFor(s.id) })),
+      info: [['Wrong answers', String(G.mistakes)]],
+      actions: G.mode === 'intro' ? [{ id: 'start', label: 'Send the request' }] : G.mode === 'station' ? [{ id: 'skipq', label: 'Skip this question', confirm: true }, { id: 'skipd', label: 'Skip this device', confirm: true }] : [] };
+  },
+  cmd(m) { if (m.cmd === 'restart') host.restart(); else if (m.cmd === 'action') { if (m.id === 'start') { sfx.unlock(); host.start(); } else if (m.id === 'skipq') host.skipQuestion(); else if (m.id === 'skipd') host.skipDevice(); } },
+});

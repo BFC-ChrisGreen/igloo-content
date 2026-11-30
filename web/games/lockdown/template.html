@@ -7,6 +7,9 @@
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; }
+  #viewbar { position: fixed; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 20; }
+  #viewbar button { font: 600 14px 'Segoe UI', Arial, sans-serif; color: #fff; background: rgba(20,32,52,.85); border: 1px solid #4a6a90; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  #viewbar button:hover { background: rgba(40,70,110,.95); }
   #hud { position: fixed; left: 16px; bottom: 14px; color: #9fb4c0; font: 13px 'Segoe UI', Arial, sans-serif; background: rgba(0,0,0,.55); padding: 6px 10px; border-radius: 6px; pointer-events: none; }
   #help { position: fixed; left: 16px; top: 16px; color: #e6f4f8; font: 15px/1.6 'Segoe UI', Arial, sans-serif; background: rgba(4,10,16,.9); border: 1px solid #1f4a57; padding: 14px 18px; border-radius: 8px; max-width: 460px; }
   #help b { color: #ffc040; display: inline-block; min-width: 70px; font-weight: 600; }

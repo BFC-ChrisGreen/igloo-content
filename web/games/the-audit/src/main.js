@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { CFG, PREVIEW, createEngine } from './engine.js';
+import { CFG, PREVIEW, DESKTOP, createEngine } from './engine.js';
+import { setupDesktop } from './desk.js';
 import { buildRoom, F } from './room.js';
 import { createUI, CW, CH } from './ui.js';
 import { createApps, createGame } from './apps.js';
+import { connectRemote } from './igloo-remote.js';
 import { createAudio } from './audio.js';
 import { dirAt, redraw } from './util.js';
 import * as A from './art.js';
@@ -12,6 +14,7 @@ const q = new URLSearchParams(location.search);
 const E = createEngine({ bloom: 0.55, bloomRadius: 0.4, bloomThreshold: 1.0 });
 const room = buildRoom(E.world, E.renderer);
 const ui = createUI(E.rig);
+const desk = setupDesktop(E, ui, { meshes: () => [] });
 const sfx = createAudio();
 const G = createGame(parseFloat(q.get('time')) || 30);
 const showCursor = q.get('cursor') !== '0';
@@ -84,7 +87,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   const k = e.key;
   if (k === 'F1') { document.getElementById('help').hidden ^= true; e.preventDefault(); return; }
-  if (k === 'F2') { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); return; }
+  if (k === 'F2' && !DESKTOP) { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); return; }
   if (k === 'F3' && PREVIEW) { E.pView.outside = !E.pView.outside; e.preventDefault(); return; }
   if (k === 'F7') { sfx.toggleMute(); e.preventDefault(); return; }
   if (k === 'F8') { paused = !paused; e.preventDefault(); return; }
@@ -137,7 +140,7 @@ function frame(now) {
   if (screenT > 0.5) { screenT = 0; drawScreens(); }
   room.update(dt, t);
   ui.update(dt);
-  if (PREVIEW) hud.textContent = `Preview · ${G.started ? (G.over ? (G.won ? 'report filed' : 'out of time') : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} left`) : 'not started'}${paused ? ' · paused' : ''} · drag to look, click to use · F1 help`;
+  if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${G.started ? (G.over ? (G.won ? 'report filed' : 'out of time') : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} left`) : 'not started'}${paused ? ' · paused' : ''} · drag to look, click to use · F1 help`;
   else hud.hidden = true;
   E.render();
   requestAnimationFrame(frame);
@@ -159,3 +162,16 @@ window.__aud = {
     return E.dirToClient(v);
   },
 };
+
+// ---------------------------------------------------------------- Igloo Remote: trackpad and facilitator screen on the Surface
+const __ANS = { payroll: 'Query Daniel Marsh: £14,800. Helen Price is genuine (maternity leave).', payments: 'Flag the 3 Apex invoices: £23,850. Northern Gas is fine (direct debit).', expenses: 'Flag card ••••0917 (Jo Barker): £6,350. Tom\'s £2,400 is genuine.', letter: 'Swap strips until the colour band runs teal → blue → purple.', money: 'Both went into account ••••8442, opened by Ms J Barker.', report: 'Jo Barker · £45,000 · "One person could set up suppliers, change the payroll and approve payments"' };
+connectRemote(E, { id: 'audit', title: 'The Audit', chime: () => sfx.click(),
+  state() {
+    const H = globalThis.__REMOTE_HINTS || [], done = { ...G.found, money: G.won || G.found.letter, report: G.won };
+    return { phase: !G.started ? 'intro' : G.over ? (G.won ? 'won' : 'lost') : paused ? 'paused' : 'playing', timer: { left: G.left, total: G.total },
+      caps: { pause: true, time: true, restart: true }, steps: H.map(([id, name, hs]) => ({ name, done: !!done[id], hints: hs, answer: __ANS[id] })),
+      info: [['Hints used in the game', String(G.hints.size)], ['Reports sent back', String(G.reports)], ['Penalties', G.penalties ? Math.round(G.penalties) + ' s' : 'none']],
+      actions: G.started ? [] : [{ id: 'start', label: 'Start the game' }] };
+  },
+  cmd(m) { if (m.cmd === 'pause') paused = !!m.on; else if (m.cmd === 'time') G.left = Math.max(5, G.left + (+m.sec || 0)); else if (m.cmd === 'restart') host.restart(); else if (m.cmd === 'action' && m.id === 'start') { sfx.unlock(); sfx.good(); G.start(); } },
+});

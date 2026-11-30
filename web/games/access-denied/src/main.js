@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { CFG, PREVIEW, createEngine } from './engine.js';
+import { CFG, PREVIEW, DESKTOP, createEngine } from './engine.js';
+import { setupDesktop } from './desk.js';
 import { createUI, CW, CH } from './ui.js';
 import { createAudio } from './audio.js';
 import { createApps } from './apps.js';
+import { connectRemote } from './igloo-remote.js';
 import { createStations, DEF } from './stations.js';
 import { buildRoom } from './room.js';
 import { onLogo } from './logo.js';
@@ -15,7 +17,7 @@ const GAME = makeGame(seed);
 const E = createEngine({ bloom: 0.5, bloomRadius: 0.45, bloomThreshold: 1.0 });
 E.shared.floorSpin.value = q.get('floorspin') === '1' ? 1 : 0;
 const sfx = createAudio({
-  listener: () => (PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
+  listener: () => (DESKTOP ? (E.pView.yaw * 180) / Math.PI : PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
   subtitle: (who, text, az, dur) => showSubtitle(who, text, dur),
 });
 
@@ -29,6 +31,7 @@ let snapshot = null, audioStatus = null, flash = 0, sinceArrive = 0;
 
 const room = buildRoom(); E.world.add(room.group);
 const ui = createUI(E.rig);
+const desk = setupDesktop(E, ui, { meshes: () => { try { return Object.values(stations.meshes); } catch (e) { return []; } } });
 
 function judge(v, action, reason, called) {
   const T = v.truth, stop = action !== 'approve';
@@ -115,6 +118,7 @@ const apps = createApps(ST, GAME, sfx, host);
 let downAt = null;
 function onMove(cx, cy) {
   const dir = E.pointerDir(cx, cy);
+  if (desk.active) desk.hover(!ui.app && !!desk.hitMesh(dir));
   if (ui.app) { ui.move(dir); ui.pointer(dir, null); return; }
   stations.move(dir); ui.pointer(dir, null);
 }
@@ -123,6 +127,7 @@ function onClick(cx, cy) {
   const dir = E.pointerDir(cx, cy);
   if (!dir) return;
   if (ui.app) { if (!ui.click(dir) && !ui.app.noClose) ui.close(); return; }
+  if (desk.click(dir)) return;
   stations.click(dir);
 }
 addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
@@ -131,7 +136,7 @@ addEventListener('pointerup', (e) => { if (downAt && Math.hypot(e.clientX - down
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (e.key === 'F1') { document.getElementById('help').hidden ^= true; e.preventDefault(); }
-  if (e.key === 'F2') { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
+  if (e.key === 'F2' && !DESKTOP) { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
   if (e.key === 'F3' && PREVIEW) { E.pView.outside = !E.pView.outside; e.preventDefault(); }
 });
 
@@ -176,7 +181,7 @@ function frame(now) {
   subUpdate(dt);
   stations.update(ST.t);
   ui.update(dt);
-  if (PREVIEW) hud.textContent = `Preview · ${ST.started ? `shift ${ST.day + 1}, visitor ${ST.vi + 1}/${ST.queueLen}` : 'not started'} · drag to look, click to use · F1 help`;
+  if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${ST.started ? `shift ${ST.day + 1}, visitor ${ST.vi + 1}/${ST.queueLen}` : 'not started'} · drag to look, click to use · F1 help`;
   else hud.hidden = true;
   E.render();
   requestAnimationFrame(frame);
@@ -190,3 +195,18 @@ window.__ad = {
   clientOn(st, id) { const r = stations.regions(st).find((rr2) => rr2.id === id); return r ? E.dirToClient(stations.pointOn(st, r.x + r.w / 2, r.y + r.h / 2)) : null; },
   ids(st) { return stations.regions(st).map((r) => r.id); },
 };
+
+// ---------------------------------------------------------------- Igloo Remote: trackpad and facilitator screen on the Surface
+let __accGo = false;
+const __should = (v) => (v.truth.action === 'approve' ? 'Approve' : `${v.truth.action === 'deny' ? 'Deny' : 'Call security'}: ${reasonLabel(v.truth.reasons[0])}`);
+connectRemote(E, { id: 'access', title: 'Access Denied', chime: () => sfx.click(),
+  state() {
+    const v = ST.visitor;
+    return { phase: !ST.started && !__accGo ? 'intro' : 'playing', untimed: `Night ${ST.day + 1}${ST.shift ? ' · ' + ST.clockStr : ''}`,
+      caps: { restart: true },
+      steps: v ? [{ name: `This visitor: ${v.name}`, done: !!ST.decided, hints: [], answer: __should(v) + (v.mustCall ? ' (must phone the host first)' : '') + '. ' + (v.truth.why || '') }] : [],
+      info: [['Night', String(ST.day + 1)], ['Right calls', String(ST.score.correct)], ['Breaches', String(ST.score.breachTotal)]],
+      actions: !__accGo ? [{ id: 'start', label: 'Start the night shift' }] : !ST.started || ST.shiftOver ? [{ id: 'shift', label: 'Begin the shift (skip the briefing)' }] : v && !ST.decided ? [{ id: 'skip', label: 'Skip this visitor', confirm: true }] : [] };
+  },
+  cmd(m) { if (m.cmd === 'restart') host.restart(); else if (m.cmd === 'action') { if (m.id === 'start') { __accGo = true; host.start(); } else if (m.id === 'shift') host.beginShift(); else if (m.id === 'skip') host.skipVisitor(); } },
+});

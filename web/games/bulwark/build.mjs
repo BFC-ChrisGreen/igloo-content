@@ -6,4 +6,5 @@ const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const html = readFileSync('template.html', 'utf8').replace('/*BUNDLE*/', () => js);
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/bulwark.html', html);
+writeFileSync('dist/bulwark-desktop.html', html.replace('<title>', '<script>window.DEFAULT_MODE = "desktop";</script><title>').replace(/<title>[^<]*<\/title>/, '<title>BULWARK (desktop)</title>'));
 console.log('built', (html.length / 1024).toFixed(0), 'KB');

@@ -1,0 +1,47 @@
+# Igloo Remote
+
+A small Windows program that runs on the Igloo PC and puts a **trackpad, facilitator screen and DM screen** for the Igloo games on a Surface, phone or tablet on the same network. No Cast Mouse needed.
+
+- **Trackpad:** drag to move the pointer on the wall, tap to click (moves are coalesced to one per frame, so heavy scenes don't lag).
+- **Facilitator:** timer, pause, ±time, restart, messages to the wall, step progress with hints and blurred answers, game-specific actions.
+- **The Hollow Crown:** live DM panel, script view, follow-the-scene and combat stat pins.
+- **Skins:** each game gets its own themed console (`skin/`). Defuse, MAYDAY and Torchlight have full skins; others have colour themes.
+
+Setup and session steps for staff are in [USER-GUIDE.txt](USER-GUIDE.txt). The ready-built `Igloo Remote.exe` is on the [Releases](../../releases) page.
+
+## How it works
+
+```
+Game (WebView on Igloo PC) ──ws://127.0.0.1:8800/ws?role=game──┐
+                                                                ├─ Igloo Remote.exe (relay, port 8800)
+Surface / phone (browser) ───ws://IGLOO-PC:8800/ws?role=fac&pin=──┘
+```
+
+- Games may only connect from the PC itself (loopback). Surfaces need the 4-digit room PIN from `igloo-remote-pin.txt` (created on first run).
+- With the PIN alone a Surface is **trackpad only**: the relay forwards only `pointer`/`pointerto`/`tap`/`about` from it and sends it only `about`. Sending `{cmd:'unlock', code}` with the facilitator passcode (default `1471`, stored in `igloo-remote-facilitator-code.txt`) unlocks state, answers, controls and the DM screen for that connection; `{cmd:'lockfac'}` locks it again. `/script.json` also needs `?code=`.
+- The relay forwards Surface commands to every connected game and game messages to every Surface, and remembers the last `about`/`state` for late joiners.
+- Pure Go standard library (own RFC 6455 WebSocket in `ws.go`). Windows QuickEdit is disabled at start-up so clicking the console can't freeze it.
+
+## Game protocol
+
+Games include `game-connector/igloo-remote.js` and call `connectRemote(E, adapter)`:
+
+| Direction | Message |
+|---|---|
+| game → Surface | `{type:'about', id, title, caps:{trackpad, facilitator}, theme?}` |
+| game → Surface | `{type:'state', phase, timer:{left,total,label}, untimed, caps:{pause,time,restart}, steps:[{name,done,hints,answer}], info:[[k,v]], actions:[{id,label,confirm}], note}` (every second) |
+| Surface → game | `{type:'cmd', cmd:'pointer', dx, dy}` · `pointerto` · `tap` · `pause{on}` · `time{sec}` · `restart` · `say{text}` · `action{id}` · `about` |
+
+`phase` is one of `intro`, `playing`, `paused`, `won`, `lost`. The connector turns trackpad commands into ordinary pointer events and shows `say` messages as a banner at four points round the wall. Desktop builds only connect with `?remote=8800`; `?remote=0` turns it off.
+
+## Adding a skin
+
+Add an entry to `skin/themes.js` keyed by the game's `id` (tag, colour vars, wording, phase names, presets, optional `timer(el, timer, state)` renderer) and CSS scoped to `[data-theme=<id>]` in `skin/themes.css`. Fonts live in `skin/fonts/` (OFL licensed, from Fontsource and DSEG).
+
+## Build
+
+```
+GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o "Igloo Remote.exe" .
+```
+
+Everything (page, skins, fonts, Hollow Crown script) is embedded in the exe.

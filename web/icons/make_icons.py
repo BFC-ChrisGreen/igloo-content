@@ -356,6 +356,136 @@ def access():
     return tile(defs, bg, body, 'ACCESS DENIED', 'SECURITY GATEHOUSE', title_fill='#ffffff', glow='#c8302a', tag_fill='#9fb0c4', title_size=118)
 ICONS['access-denied'] = access
 
+def mayday():
+    defs = """
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1a34"/><stop offset="0.5" stop-color="#2a3a6a"/><stop offset="0.72" stop-color="#d06a3a"/><stop offset="0.8" stop-color="#f0a050"/></linearGradient>
+    <linearGradient id="rwy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2c30"/><stop offset="1" stop-color="#3c3e44"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8ecf0"/><stop offset="1" stop-color="#8a96a4"/></linearGradient>
+    <radialGradient id="lamp"><stop offset="0" stop-color="#ffffff"/><stop offset="0.3" stop-color="#fff2c0"/><stop offset="1" stop-color="#fff2c0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.85"/></linearGradient>"""
+    hz = 600
+    bg = f'<rect width="{S}" height="{S}" fill="url(#sky)"/><rect y="{hz}" width="{S}" height="{S - hz}" fill="#1a2418"/>'
+    stars = ''.join(f'<circle cx="{(i * 137) % S}" cy="{(i * 71) % 260 + 30}" r="{2 + i % 3}" fill="#fff" opacity="0.5"/>' for i in range(18))
+    rw = f'<path d="M470 {hz} L554 {hz} L800 {S} L224 {S} Z" fill="url(#rwy)"/>'
+    dashes = ''.join(f'<path d="M{512 - w} {y} L{512 + w} {y} L{512 + w * 1.25} {y + h} L{512 - w * 1.25} {y + h} Z" fill="#e8e8e4"/>' for y, w, h in [(615, 3, 14), (650, 5, 26), (710, 8, 44)])
+    edge = ''.join(f'<circle cx="{512 + sgn * (42 + (y - hz) * 0.62)}" cy="{y}" r="{3 + (y - hz) * 0.03}" fill="#fff4c8"/>' for sgn in (-1, 1) for y in range(hz + 8, 780, 34))
+    cx, cy = 512, 330
+    jet = f"""
+    <ellipse cx="{cx}" cy="{cy + 40}" rx="400" ry="60" fill="#000" opacity="0.35" filter="url(#soft)"/>
+    <path d="M{cx} {cy - 190} L{cx + 16} {cy - 30} L{cx - 16} {cy - 30} Z" fill="url(#body)"/>
+    <path d="M{cx - 120} {cy - 150} L{cx + 120} {cy - 150} L{cx + 110} {cy - 136} L{cx - 110} {cy - 136} Z" fill="url(#body)"/>
+    <path d="M{cx - 380} {cy + 6} L{cx - 60} {cy - 8} L{cx + 60} {cy - 8} L{cx + 380} {cy + 6} L{cx + 380} {cy + 20} L{cx + 60} {cy + 24} L{cx - 60} {cy + 24} L{cx - 380} {cy + 20} Z" fill="url(#body)"/>
+    <path d="M{cx - 380} {cy + 6} L{cx - 392} {cy - 40} L{cx - 374} {cy + 6} Z M{cx + 380} {cy + 6} L{cx + 392} {cy - 40} L{cx + 374} {cy + 6} Z" fill="#c8d0d8"/>
+    <circle cx="{cx}" cy="{cy}" r="72" fill="url(#body)"/>
+    <path d="M{cx - 48} {cy - 28} Q{cx} {cy - 56} {cx + 48} {cy - 28} L{cx + 40} {cy - 8} Q{cx} {cy - 26} {cx - 40} {cy - 8} Z" fill="#1a2430"/>
+    {''.join(f'<circle cx="{cx + sx}" cy="{cy - 46}" r="40" fill="url(#body)"/><circle cx="{cx + sx}" cy="{cy - 46}" r="28" fill="#20262c"/><circle cx="{cx + sx}" cy="{cy - 46}" r="10" fill="#5a646e"/>' for sx in (-108, 108))}
+    {''.join(f'<rect x="{cx + gx - 6}" y="{cy + 60}" width="12" height="70" fill="#5a646e"/><rect x="{cx + gx - 16}" y="{cy + 120}" width="32" height="34" rx="8" fill="#14181c"/>' for gx in (-120, 0, 120))}
+    {''.join(f'<circle cx="{cx + lx}" cy="{cy + 14}" r="90" fill="url(#lamp)"/>' for lx in (-200, 200))}
+    <circle cx="{cx - 380}" cy="{cy + 12}" r="14" fill="#ff4a3a"/><circle cx="{cx + 380}" cy="{cy + 12}" r="14" fill="#4aff7a"/>"""
+    body = stars + rw + dashes + edge + jet + f'<rect y="700" width="{S}" height="{S - 700}" fill="url(#fade)"/>'
+    return tile(defs, bg, body, 'MAYDAY', 'FLIGHT NG214 · ESCAPE ROOM', title_fill='#ff6a4a', glow='#c02a10', tag_fill='#d8c8b8', title_size=170)
+ICONS['mayday'] = mayday
+
+# ---------------------------------------------------------------- AFTER HOURS: a locked school door with a maths keypad, dusk behind
+def afterhours():
+    defs = radial('bg', '#2a3a6a', '#0c1224', cy='35%') + """
+    <linearGradient id="door" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a4a7a"/><stop offset="0.5" stop-color="#3a64a0"/><stop offset="1" stop-color="#22406c"/></linearGradient>
+    <linearGradient id="padb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4048"/><stop offset="1" stop-color="#1a1e22"/></linearGradient>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    cols = ['#e8443a', '#f08a24', '#f2cc2a', '#3aae5a', '#3a7ae8', '#9a5ad8']
+    keys = ''
+    for i, k in enumerate(['1','2','3','4','5','6','7','8','9','×','0','=']):
+        c, r = i % 3, i // 3; X, Y = 560 + c * 92, 250 + r * 84
+        keys += f'<rect x="{X}" y="{Y}" width="80" height="72" rx="12" fill="#4a525c"/><path d="{BLACK.path(k, 40, X + 40, Y + 50)}" fill="#fff"/>'
+    dots = ''.join(f'<circle cx="{230 + i * 52}" cy="610" r="20" fill="{c}"/>' for i, c in enumerate(cols))
+    sums = ''.join(f'<path d="{SEMI.path(t, sz, x, y)}" fill="#ffffff" opacity="0.18" transform="rotate({rot} {x} {y})"/>' for t, sz, x, y, rot in [('x² + 3x', 60, 200, 150, -8), ('½', 80, 880, 140, 10), ('π', 90, 120, 420, 0), ('5 : 3', 54, 900, 690, -6), ('%', 80, 130, 720, 8)])
+    body = f"""{sums}
+    <rect x="190" y="120" width="660" height="560" rx="24" fill="#000" opacity="0.45" filter="url(#soft)"/>
+    <rect x="180" y="110" width="660" height="560" rx="24" fill="url(#door)" stroke="#16263e" stroke-width="10"/>
+    <rect x="210" y="140" width="290" height="200" rx="10" fill="#f0a050"/>
+    <rect x="210" y="140" width="290" height="200" rx="10" fill="none" stroke="#e8eef4" stroke-width="10"/>
+    <line x1="355" y1="140" x2="355" y2="340" stroke="#e8eef4" stroke-width="8"/>
+    <rect x="215" y="380" width="250" height="70" rx="10" fill="#2a8a3a"/><path d="{BLACK.path('FIRE EXIT', 38, 340, 428)}" fill="#fff"/>
+    <rect x="540" y="200" width="290" height="420" rx="18" fill="url(#padb)" stroke="#0c0e10" stroke-width="6"/>
+    <rect x="560" y="214" width="250" height="26" rx="6" fill="#05080b"/>
+    {keys}{dots}"""
+    return tile(defs, bg, body, 'AFTER HOURS', 'GCSE MATHS ESCAPE ROOM', title_fill='#f2cc2a', glow='#a87a10', tag_fill='#c8d8f0', title_size=128)
+ICONS['after-hours'] = afterhours
+
+# ---------------------------------------------------------------- THE HOLLOW CROWN: a cracked gold crown over a glowing ruby heart, green grave-fire either side
+def hollow():
+    defs = radial('bg', '#1e2a22', '#050606', cy='42%') + """
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="0.5" stop-color="#c8902a"/><stop offset="1" stop-color="#6a4810"/></linearGradient>
+    <radialGradient id="ruby" cx="45%" cy="40%"><stop offset="0" stop-color="#ff9a9a"/><stop offset="0.35" stop-color="#e8202a"/><stop offset="1" stop-color="#5a0008"/></radialGradient>
+    <radialGradient id="rglow"><stop offset="0" stop-color="#ff3040" stop-opacity="0.75"/><stop offset="1" stop-color="#ff3040" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gglow"><stop offset="0" stop-color="#70ff9a" stop-opacity="0.9"/><stop offset="0.4" stop-color="#40c870" stop-opacity="0.35"/><stop offset="1" stop-color="#40c870" stop-opacity="0"/></radialGradient>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    bricks = ''.join(f'<rect x="{(c * 128 + (r % 2) * 64) - 64}" y="{r * 64}" width="120" height="56" rx="6" fill="#ffffff" opacity="0.035"/>' for r in range(11) for c in range(10))
+    fires = ''.join(f'<circle cx="{x}" cy="420" r="150" fill="url(#gglow)"/><path d="M{x} 300 Q{x + 40} 380 {x + 26} 430 Q{x} 470 {x - 26} 430 Q{x - 40} 380 {x} 300 Z" fill="#bfffd0" opacity="0.9"/><rect x="{x - 40}" y="440" width="80" height="22" rx="6" fill="#2a2624"/><rect x="{x - 10}" y="460" width="20" height="160" fill="#2a2624"/>' for x in (150, 874))
+    crown = """
+    <path d="M300 470 L300 300 L380 380 L450 250 L512 360 L574 250 L644 380 L724 300 L724 470 Z" fill="url(#gold)" stroke="#3a2808" stroke-width="10" stroke-linejoin="round"/>
+    <rect x="290" y="450" width="444" height="70" rx="12" fill="url(#gold)" stroke="#3a2808" stroke-width="10"/>
+    <path d="M520 255 L500 330 L535 390 L505 470 L530 520" fill="none" stroke="#1a1006" stroke-width="12" stroke-linejoin="round"/>
+    <circle cx="380" cy="485" r="14" fill="#3a8a5a"/><circle cx="644" cy="485" r="14" fill="#3a8a5a"/>"""
+    heart = """<circle cx="512" cy="640" r="190" fill="url(#rglow)"/>
+    <path d="M512 560 L590 620 L560 720 L464 720 L434 620 Z" fill="url(#ruby)" stroke="#3a0006" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M512 560 L530 640 L512 720 M434 620 L530 640 L590 620" fill="none" stroke="#ffb0b0" stroke-width="4" opacity="0.6"/>"""
+    body = bricks + fires + heart + crown + f'<rect y="700" width="{S}" height="{S - 700}" fill="url(#fade)"/>'
+    defs += '<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.85"/></linearGradient>'
+    return tile(defs, bg, body, 'THE HOLLOW CROWN', 'TABLETOP ONE-SHOT', title_fill='#f0c870', glow='#8a5a10', tag_fill='#a8e0b8', title_size=104)
+ICONS['hollow-crown'] = hollow
+
+# ---------------------------------------------------------------- CLEARED FOR UPLOAD: an airliner on a blueprint grid, data flowing up into it, a green "cleared" tick
+def upload():
+    defs = radial('bg', '#1f4a78', '#08162a', cy='38%') + """
+    <linearGradient id="jet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe2f2"/></linearGradient>
+    <radialGradient id="okg"><stop offset="0" stop-color="#3cff8a" stop-opacity="0.55"/><stop offset="1" stop-color="#3cff8a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.8"/></linearGradient>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    grid = ''.join(f'<line x1="{i}" y1="0" x2="{i}" y2="{S}" stroke="#7fc4ff" stroke-opacity="{0.16 if i % 128 == 0 else 0.06}" stroke-width="2"/>' for i in range(0, S + 1, 32))
+    grid += ''.join(f'<line x1="0" y1="{i}" x2="{S}" y2="{i}" stroke="#7fc4ff" stroke-opacity="{0.16 if i % 128 == 0 else 0.06}" stroke-width="2"/>' for i in range(0, S + 1, 32))
+    bits = ''
+    for k, (x, y0) in enumerate([(430, 700), (512, 730), (594, 700)]):
+        for j in range(5):
+            ch = '10110'[(j + k) % 5]
+            bits += f'<path d="{SEMI.path(ch, 40, x, y0 - j * 52)}" fill="#7fe0ff" opacity="{0.9 - j * 0.16}"/>'
+    jet = """<g transform="translate(0 -20)">
+      <path d="M512 110 C538 110 548 160 548 215 L548 300 L815 410 L815 452 L548 402 L548 556 L622 608 L622 640 L512 618 L402 640 L402 608 L476 556 L476 402 L209 452 L209 410 L476 300 L476 215 C476 160 486 110 512 110 Z" fill="#000" opacity="0.45" filter="url(#soft)" transform="translate(12 18)"/>
+      <path d="M512 110 C538 110 548 160 548 215 L548 300 L815 410 L815 452 L548 402 L548 556 L622 608 L622 640 L512 618 L402 640 L402 608 L476 556 L476 402 L209 452 L209 410 L476 300 L476 215 C476 160 486 110 512 110 Z" fill="url(#jet)" stroke="#0c2440" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M500 150 L524 150 L520 175 L504 175 Z" fill="#2a5a8a"/>
+      <rect x="300" y="395" width="44" height="70" rx="14" fill="#9fb6cc" stroke="#0c2440" stroke-width="6"/><rect x="680" y="395" width="44" height="70" rx="14" fill="#9fb6cc" stroke="#0c2440" stroke-width="6"/>
+    </g>"""
+    ok = """<circle cx="770" cy="610" r="170" fill="url(#okg)"/>
+    <circle cx="770" cy="610" r="96" fill="#16a34a" stroke="#ffffff" stroke-width="12"/>
+    <path d="M722 612 L758 648 L824 574" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>"""
+    dims = '<path d="M209 520 L209 560 M815 520 L815 560 M209 540 L815 540" stroke="#7fc4ff" stroke-opacity="0.35" stroke-width="4" fill="none"/>'
+    body = grid + dims + bits + jet + ok + f'<rect y="690" width="{S}" height="{S - 690}" fill="url(#fade)"/>'
+    return tile(defs, bg, body, 'CLEARED FOR UPLOAD', 'AEROSPACE SOFTWARE ESCAPE ROOM', title_fill='#ffffff', glow='#2f9bd8', tag_fill='#9fd3f2', title_size=100)
+ICONS['cleared-for-upload'] = upload
+
+# ---------------------------------------------------------------- FOUR CORNERS: a flat white from above, its latte art a bar chart, one pin per café in each corner
+def fourcorners():
+    defs = radial('bg', '#4a3326', '#140c08', cy='40%') + """
+    <radialGradient id="cof" cx="50%" cy="45%"><stop offset="0" stop-color="#a8673a"/><stop offset="0.8" stop-color="#6b3c1e"/><stop offset="1" stop-color="#3a1f0e"/></radialGradient>
+    <radialGradient id="sau" cx="50%" cy="40%"><stop offset="0" stop-color="#fbf6ec"/><stop offset="1" stop-color="#d9cbb2"/></radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.85"/></linearGradient>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    planks = ''.join(f'<rect x="{i * 128}" y="0" width="124" height="{S}" fill="#ffffff" opacity="{0.02 + (i % 3) * 0.012}"/>' for i in range(8))
+    cx, cy = 512, 400
+    cup = f"""<ellipse cx="{cx + 14}" cy="{cy + 22}" rx="300" ry="290" fill="#000" opacity="0.45" filter="url(#soft)"/>
+    <circle cx="{cx}" cy="{cy}" r="290" fill="url(#sau)"/><circle cx="{cx}" cy="{cy}" r="250" fill="none" stroke="#cbb994" stroke-width="4"/>
+    <path d="M{cx + 200} {cy - 40} q90 -10 96 40 q6 50 -90 40" fill="none" stroke="#f3ebdc" stroke-width="34" stroke-linecap="round"/>
+    <circle cx="{cx}" cy="{cy}" r="205" fill="#f3ebdc"/><circle cx="{cx}" cy="{cy}" r="182" fill="url(#cof)"/>"""
+    bars = ''.join(f'<rect x="{cx - 112 + i * 60}" y="{cy + 90 - h}" width="40" height="{h}" rx="14" fill="#fbf1de" opacity="0.95"/>' for i, h in enumerate([150, 92, 128, 108]))
+    art = bars + f'<path d="M{cx - 130} {cy + 104} L{cx + 130} {cy + 104}" stroke="#fbf1de" stroke-width="10" stroke-linecap="round" opacity="0.9"/>'
+    pins = ''
+    for (px, py, col, L) in [(150, 130, '#b5562d', 'F'), (874, 130, '#3f7f8c', 'P'), (874, 640, '#7a5fa0', 'S'), (150, 640, '#5f8a3a', 'C')]:
+        pins += f'<circle cx="{px}" cy="{py}" r="62" fill="{col}" stroke="#f3ebdc" stroke-width="8"/><path d="{BLACK.path(L, 62, px, py + 22)}" fill="#f3ebdc"/>'
+    body = planks + cup + art + pins + f'<rect y="690" width="{S}" height="{S - 690}" fill="url(#fade)"/>'
+    return tile(defs, bg, body, 'FOUR CORNERS', 'POUR DECISIONS · DATA ESCAPE ROOM', title_fill='#f3ebdc', glow='#c8643b', tag_fill='#e0b48a', title_size=140)
+ICONS['four-corners'] = fourcorners
+
+
 if __name__ == '__main__':
     for name, fn in ICONS.items():
         svg = fn()

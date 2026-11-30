@@ -27,3 +27,6 @@ web/games/*/voices/*.mp3
 # OS
 .DS_Store
 Thumbs.db
+tools/igloo-remote/igloo-remote-pin.txt
+tools/igloo-remote/igloo-remote-facilitator-code.txt
+web/package-lock.json

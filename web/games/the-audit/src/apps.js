@@ -293,6 +293,7 @@ export function createApps(G, sfx, room, host) {
     ['money', 'Follow the money', ['Where did the ghost employee\'s pay and the fake supplier\'s money end up? Compare the "Paid into" columns.', 'Both went into account ••••8442. The shredded letter says who opened that account.']],
     ['report', 'The final report', ['Add up the money in your evidence log with the laptop\'s calculator.', 'For the control that failed, read the system access review on the printer behind you. Who can do everything?']],
   ];
+  globalThis.__REMOTE_HINTS = HINTS;
   const VOICEMAIL = "Hi, it's Sarah Okafor from Calder and Webb. Sorry to leave you with this so late. A whistleblower at Hartley and Finch says money is going missing from the finance team, and the board signs off the accounts at nine tomorrow morning. Security locks the building at midnight, so you've got half an hour. Check the payroll, the supplier payments and the company expense cards. Then follow the money: where is it going, and who's behind it? Everything you find gets logged on the audit laptop. When you're sure, file the report: who did it, how much they took, and which control failed. Hints are on this phone if you need them. Good luck.";
   const S6 = { tab: 'voicemail', played: false };
   const phone = {

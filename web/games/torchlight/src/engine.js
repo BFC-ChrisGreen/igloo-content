@@ -6,12 +6,13 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 const q = new URLSearchParams(location.search);
 const num = (k, d) => (q.has(k) && q.get(k) !== '' ? parseFloat(q.get(k)) : d);
 
 export const CFG = {
-  mode: q.get('mode') || 'auto',          // auto | igloo | preview
+  mode: q.get('mode') || window.DEFAULT_MODE || 'auto', // auto | igloo | preview | desktop
   layout: q.get('layout') || 'equirect',  // equirect | strip | strip-floor-below | strip-floor-right
   cube: num('cube', 1536),                // cube face resolution
   wallR: num('radius', 3.5),              // room radius (m) - strip layouts and preview
@@ -30,6 +31,7 @@ const LAYOUTS = { equirect: 0, strip: 1, 'strip-floor-below': 1, 'strip-floor-ri
 if (!(CFG.layout in LAYOUTS)) CFG.layout = 'equirect';
 if (CFG.mode === 'auto') CFG.mode = innerWidth / innerHeight >= 1.95 ? 'igloo' : 'preview';
 export const PREVIEW = CFG.mode === 'preview';
+export const DESKTOP = CFG.mode === 'desktop';
 
 function rects(W, H) {
   const L = CFG.layout;
@@ -62,7 +64,7 @@ const COMMON = /* glsl */`
 export function createEngine(opts = {}) {
   if (isNaN(CFG.bloom)) CFG.bloom = opts.bloom ?? 0.9;
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(1);
+  renderer.setPixelRatio(DESKTOP ? Math.min(devicePixelRatio || 1, 2) : 1);
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -86,10 +88,10 @@ export function createEngine(opts = {}) {
 
   // --- Projection: cube map -> output layout ---
   const projMat = new THREE.ShaderMaterial({
-    uniforms: { ...shared, cube: { value: cubeRT.texture }, fade: { value: 1 }, flash: { value: 0 } },
+    uniforms: { ...shared, cube: { value: cubeRT.texture }, fade: { value: 1 }, flash: { value: 0 }, flashCol: { value: new THREE.Color(0.55, 0.85, 1) } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: COMMON + /* glsl */`
-      uniform samplerCube cube; uniform float fade, flash; varying vec2 vUv;
+      uniform samplerCube cube; uniform float fade, flash; uniform vec3 flashCol; varying vec2 vUv;
       bool inR(vec2 p, vec4 r){ return p.x>=r.x && p.x<=r.x+r.z && p.y>=r.y && p.y<=r.y+r.w; }
       void main(){
         vec3 d = vec3(0.); bool ok = true;
@@ -109,7 +111,7 @@ export function createEngine(opts = {}) {
           d = vec3(l.x * wallR, -eyeH, -l.y * wallR);
         } else ok = false;
         vec3 col = ok ? textureCube(cube, d).rgb : vec3(0.);
-        gl_FragColor = vec4(col * fade + vec3(.55, .85, 1.) * flash, 1.);
+        gl_FragColor = vec4(col * fade + flashCol * flash, 1.);
       }`,
     depthTest: false, depthWrite: false,
   });
@@ -127,7 +129,14 @@ export function createEngine(opts = {}) {
     shared.floorRect.value.set(...r.floor);
     shared.hasFloor.value = r.has;
   }
-  if (PREVIEW) {
+  // desktop: an ordinary first-person camera, no cube map or projection
+  const dCam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 600);
+  if (DESKTOP) rig.add(dCam);
+  if (DESKTOP) {
+    outW = innerWidth; outH = innerHeight;
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(world, dCam));
+  } else if (PREVIEW) {
     [outW, outH] = previewSize();
     const rt = new THREE.WebGLRenderTarget(outW, outH, { type: THREE.HalfFloatType });
     composer = new EffectComposer(renderer, rt);
@@ -136,9 +145,14 @@ export function createEngine(opts = {}) {
     outW = innerWidth; outH = innerHeight;
     composer = new EffectComposer(renderer);
   }
-  composer.addPass(new RenderPass(projScene, projCam));
+  if (!DESKTOP) composer.addPass(new RenderPass(projScene, projCam));
   if (CFG.bloom > 0) composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  if (DESKTOP) composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, fade: projMat.uniforms.fade, flash: projMat.uniforms.flash, flashCol: projMat.uniforms.flashCol },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform float fade, flash; uniform vec3 flashCol; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(c.rgb * fade + flashCol * flash, 1.); }',
+  }));
   composer.setSize(outW, outH);
   applyRects(outW, outH);
 
@@ -213,13 +227,58 @@ export function createEngine(opts = {}) {
     addEventListener('wheel', (e) => { pView.fov = THREE.MathUtils.clamp(pView.fov + e.deltaY * 0.03, 35, 115); }, { passive: true });
   }
 
+  // desktop look controls: drag to look, wheel to zoom, arrow keys or A/D to turn
+  const keysDown = new Set();
+  if (DESKTOP) {
+    let drag = false, lx = 0, ly = 0;
+    renderer.domElement.addEventListener('pointerdown', (e) => { drag = true; lx = e.clientX; ly = e.clientY; });
+    addEventListener('pointerup', () => { drag = false; });
+    addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+      pView.yaw += dx * 0.0035; pView.pitch = THREE.MathUtils.clamp(pView.pitch - dy * 0.0035, -1.2, 1.2); pView.focus = null; unzoom();
+    });
+    addEventListener('wheel', (e) => { pView.fov = pView.fovTarget = THREE.MathUtils.clamp(pView.fov + e.deltaY * 0.03, 25, 95); }, { passive: true });
+    addEventListener('keydown', (e) => { keysDown.add(e.key); });
+    addEventListener('keyup', (e) => { keysDown.delete(e.key); });
+    addEventListener('blur', () => keysDown.clear());
+    pView.fov = pView.fovTarget = pView.baseFov = 65; pView.pitch = 0; pView.zoomed = null;
+  }
+  function unzoom() { if (pView.zoomed) { pView.zoomed = null; pView.fovTarget = pView.baseFov; } }
+  // turn the view smoothly to face a direction (used when a panel opens)
+  function zoomTo(dir, w, h, dist, id) {
+    if (!DESKTOP) return;
+    lookToward(dir);
+    const asp = innerWidth / innerHeight, vFromH = 2 * Math.atan((h * 0.56) / dist), vFromW = 2 * Math.atan(Math.tan(Math.atan((w * 0.56) / dist)) / asp);
+    pView.fovTarget = THREE.MathUtils.clamp(Math.max(vFromH, vFromW) * 180 / Math.PI, 22, pView.baseFov); pView.zoomed = id;
+  }
+  function lookToward(dir) { if (!DESKTOP || !dir) return; pView.focus = { yaw: Math.atan2(dir.x, -dir.z), pitch: Math.asin(THREE.MathUtils.clamp(dir.y / dir.length(), -1, 1)) }; }
+  let lastT = performance.now();
+
   addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight);
+    if (DESKTOP) { dCam.aspect = innerWidth / innerHeight; dCam.updateProjectionMatrix(); composer.setSize(innerWidth, innerHeight); return; }
     if (PREVIEW) { pCam.aspect = innerWidth / innerHeight; pCam.updateProjectionMatrix(); }
     else { outW = innerWidth; outH = innerHeight; composer.setSize(outW, outH); applyRects(outW, outH); }
   });
 
   function render() {
+    if (DESKTOP) {
+      const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+      const turn = (keysDown.has('ArrowLeft') || keysDown.has('a') || keysDown.has('A') ? -1 : 0) + (keysDown.has('ArrowRight') || keysDown.has('d') || keysDown.has('D') ? 1 : 0);
+      if (turn && !pView.blockKeys) { pView.yaw += turn * dt * 1.6; pView.focus = null; unzoom(); }
+      if (pView.focus) {
+        let dy = pView.focus.yaw - pView.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        const k = Math.min(1, dt * 6); pView.yaw += dy * k; pView.pitch += (pView.focus.pitch - pView.pitch) * k;
+        if (Math.abs(dy) < 0.002 && Math.abs(pView.focus.pitch - pView.pitch) < 0.002) pView.focus = null;
+      }
+      pView.fov += (pView.fovTarget - pView.fov) * Math.min(1, dt * 6);
+      dCam.fov = pView.fov; dCam.updateProjectionMatrix();
+      // yaw: clockwise from the front (-z), matching the room's bearings
+      dCam.rotation.set(pView.pitch, -pView.yaw, 0, 'YXZ');
+      composer.render();
+      return;
+    }
     cubeCam.update(renderer, world);
     composer.render();
     if (PREVIEW) {
@@ -262,6 +321,11 @@ export function createEngine(opts = {}) {
     return null;
   }
   function pointerDir(cx, cy) {
+    if (DESKTOP) {
+      ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+      dCam.updateMatrixWorld(); ray.setFromCamera(ndc, dCam);
+      return ray.ray.direction.clone();
+    }
     if (PREVIEW) {
       if (pView.outside) return null;
       ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
@@ -272,10 +336,11 @@ export function createEngine(opts = {}) {
   }
   // equirect only: used by automated tests to click on an object
   function dirToClient(d) {
+    if (DESKTOP) { dCam.updateMatrixWorld(); const p = d.clone().normalize().add(dCam.getWorldPosition(new THREE.Vector3())).project(dCam); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; }
     const lon = Math.atan2(d.x, -d.z) - CFG.yaw, lat = Math.asin(THREE.MathUtils.clamp(d.y / d.length(), -1, 1));
     const u = ((lon / (2 * Math.PI) + 0.5) % 1 + 1) % 1, v = lat / Math.PI + 0.5;
     return [u * innerWidth, (1 - v) * innerHeight];
   }
 
-  return { renderer, world, rig, render, projMat, pView, pointerDir, dirToClient, shared, outSize: () => [outW, outH] };
+  return { renderer, world, rig, render, projMat, pView, pointerDir, dirToClient, shared, lookToward, zoomTo, unzoom, dCam, outSize: () => [outW, outH] };
 }

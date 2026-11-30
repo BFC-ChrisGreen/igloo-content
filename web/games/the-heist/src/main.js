@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { CFG, PREVIEW, createEngine } from './engine.js';
+import { CFG, PREVIEW, DESKTOP, createEngine } from './engine.js';
+import { setupDesktop } from './desk.js';
 import { createUI, CW, CH } from './ui.js';
 import { createApps } from './apps.js';
+import { connectRemote } from './igloo-remote.js';
 import { createAudio } from './audio.js';
 import { createConsoles } from './console.js';
 import { buildMuseum, animateFigure } from './level.js';
@@ -16,7 +18,7 @@ const H = HS.makeHeist(seed);
 const E = createEngine({ bloom: 0.55, bloomRadius: 0.45, bloomThreshold: 1.0 });
 E.shared.floorSpin.value = q.get('floorspin') === '1' ? 1 : 0;
 const sfx = createAudio({
-  listener: () => (PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
+  listener: () => (DESKTOP ? (E.pView.yaw * 180) / Math.PI : PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
   subtitle: (who, text, az, dur, bark) => showSubtitle(who, text, dur, bark),
 });
 const rad = (d) => (d * Math.PI) / 180;
@@ -43,6 +45,7 @@ const said = {};
 const M = buildMuseum(H);
 const pivot = new THREE.Group(); E.world.add(pivot); pivot.add(M.root);
 const ui = createUI(E.rig);
+const desk = setupDesktop(E, ui, { meshes: () => [], blockKeys: () => { try { return G.started && !G.over; } catch (e) { return false; } } });
 const host = {
   start() { if (G.started) return; G.started = true; ui.close(); sfx.unlock(); sfx.startMusic(); sfx.speak('h_start', { style: 'system' }); hooks.setupSound(); },
   setSolo(v) { S.solo = v; S.soloPath = null; sfx.click(); consoles.redraw(); },
@@ -103,7 +106,7 @@ const keys = new Set();
 addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.key === 'F1') { document.getElementById('help').hidden ^= true; e.preventDefault(); }
-  if (e.key === 'F2') { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
+  if (e.key === 'F2' && !DESKTOP) { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
   if (e.key === 'F3' && PREVIEW) { E.pView.outside = !E.pView.outside; e.preventDefault(); }
   if (e.code === 'Space') { press('A'); e.preventDefault(); }
   if (e.code === 'KeyF') press('Y');
@@ -544,7 +547,7 @@ function frame(now) {
   subUpdate(dt);
   consoles.update(dt);
   ui.update(dt);
-  if (PREVIEW) hud.textContent = `Preview · ${G.started ? (G.over ? (G.won ? 'escaped' : 'caught') : `${Math.ceil(S.left)}s · alert ${Math.round(S.alert)}`) : 'not started'} · WASD move, Q/E turn, Space use, F torch, C crouch · drag to look, click to use · F1 help`;
+  if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${G.started ? (G.over ? (G.won ? 'escaped' : 'caught') : `${Math.ceil(S.left)}s · alert ${Math.round(S.alert)}`) : 'not started'} · WASD move, Q/E turn, Space use, F torch, C crouch · drag to look, click to use · F1 help`;
   else hud.hidden = true;
   renderFeed();
   E.render();
@@ -564,3 +567,15 @@ window.__hs = {
   consoleIds(which) { return consoles.regions(which).map((r) => r.id); },
 };
 void wrap; void TILE;
+
+// ---------------------------------------------------------------- Igloo Remote: trackpad and facilitator screen on the Surface
+connectRemote(E, { id: 'heist', title: 'The Heist', chime: () => sfx.click(),
+  state() {
+    return { phase: !G.started ? 'intro' : G.over ? (G.won ? 'won' : 'lost') : paused ? 'paused' : 'playing', timer: { left: S.left, total: TOTAL, label: 'Until dawn' },
+      caps: { pause: true, time: true, restart: true },
+      steps: [{ name: 'Gallery door', done: S.doors.d1, answer: `${S.codes.d1}: staff noticeboard in the lobby` }, { name: 'Case sensor off', done: !S.sensorOn, answer: `PIN ${S.codes.pin}: note on the gallery desk` }, { name: 'Vault door', done: S.doors.d2, answer: `${S.codes.d2}: year on the tall sculpture's plaque` }, { name: 'Take the sapphire', done: S.jewelTaken }, { name: 'Get out', done: G.won }],
+      info: [['Objective', S.objective], ['Times caught', String(G.caught)], ['Mode', S.solo ? 'Solo' : 'Crew']],
+      actions: G.started ? [{ id: 'skip', label: 'Skip to next checkpoint', confirm: true }] : [{ id: 'start', label: 'Start the heist' }] };
+  },
+  cmd(m) { if (m.cmd === 'pause') paused = !!m.on; else if (m.cmd === 'time') S.left = Math.max(5, S.left + (+m.sec || 0)); else if (m.cmd === 'restart') host.restart(); else if (m.cmd === 'action' && m.id === 'start') host.start(); else if (m.cmd === 'action' && m.id === 'skip') host.skip(); },
+});

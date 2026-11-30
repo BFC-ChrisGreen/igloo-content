@@ -131,6 +131,7 @@ export function createApps(G, sfx, host) {
     ['key', 'The piano key', ['The diary says she hid it on the shelf with her favourite books.', 'Sweep your torch slowly along the bookshelves behind you, on your left. Something glints.']],
     ['song', 'Her song', ['Play her four notes on the piano, in the order she gave them.', 'They appear on the sheet music on the piano, on the walls where you caught her, and on the diary\'s last page.']],
   ];
+  globalThis.__REMOTE_HINTS = HINTS;
   const crystal = {
     draw(x, ui, w, h) {
       const g = x.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, w * 0.7); g.addColorStop(0, '#2a1a4a'); g.addColorStop(1, '#07040e');

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { CFG, PREVIEW, createEngine } from './engine.js';
+import { CFG, PREVIEW, DESKTOP, createEngine } from './engine.js';
 import { buildRoom, F } from './room.js';
 import { createUI, CW, CH } from './ui.js';
 import { createApps, createGame } from './apps.js';
+import { connectRemote } from './igloo-remote.js';
 import { createAudio } from './audio.js';
 import { dirAt, redraw, canvasTex, fitT, wrap, rr, T, UI } from './util.js';
 import * as A from './art.js';
@@ -12,13 +13,14 @@ const q = new URLSearchParams(location.search);
 const E = createEngine({ bloom: 0.55, bloomRadius: 0.4, bloomThreshold: 1.0 });
 const room = buildRoom(E.world, E.renderer);
 const ui = createUI(E.rig);
+if (DESKTOP) { const open0 = ui.open.bind(ui); ui.open = (app, dir) => { if (dir) E.lookToward(new THREE.Vector3(dir.x, 0, dir.z)); return open0(app, dir); }; }
 const azOf = (v) => (Math.atan2(v.x, -v.z) * 180) / Math.PI;
 const sfx = createAudio({
-  listener: () => (PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
+  listener: () => (DESKTOP ? (E.pView.yaw * 180) / Math.PI : PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
   subtitle: (who, text, az, dur) => showSubtitle(who, text, az, dur),
 });
 const G = createGame(parseFloat(q.get('time')) || 15);
-const showCursor = q.get('cursor') !== '0';
+const showCursor = q.get('cursor') !== '0' && !DESKTOP;
 
 // ---------------------------------------------------------------- floor picture
 // Floor picture: standard orientation. ?floorspin=1 turns the floor picture round 180 degrees if ever needed.
@@ -79,9 +81,10 @@ const canUse = (id) => (G.started && !G.over) || id === 'clock' || (G.over && id
 let downAt = null;
 function onMove(cx, cy) {
   const raw = rawDir(cx, cy), dir = correct(raw);
-  if (ui.app) { ui.move(raw); ui.pointer(showCursor ? dir : null, null); return; }
+  if (ui.app) { ui.move(raw); ui.pointer(showCursor ? dir : null, null); if (DESKTOP) E.renderer.domElement.style.cursor = ui.hover ? 'pointer' : 'default'; return; }
   const obj = pick(dir), id = obj && canUse(obj.userData.id) ? obj.userData.id : null;
   ui.pointer(showCursor || id ? dir : null, id ? label(id) : null);
+  if (DESKTOP) E.renderer.domElement.style.cursor = id ? 'pointer' : 'default';
 }
 function onClick(cx, cy) {
   sfx.unlock();
@@ -104,11 +107,23 @@ addEventListener('pointerup', (e) => {
 });
 addEventListener('contextmenu', (e) => e.preventDefault());
 
+
+// on-screen view buttons, because many laptops use F2/F3 for their own shortcuts.
+// Hidden on the real Igloo (the URL there says mode=igloo).
+if (!DESKTOP && (PREVIEW || q.get('mode') !== 'igloo' || q.get('lap') === '1')) {
+  const bar = document.createElement('div'); bar.id = 'viewbar';
+  const mk = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => fn(b); bar.appendChild(b); return b; };
+  mk(PREVIEW ? 'Show Igloo output' : 'Show 3D Igloo preview', () => { if (PREVIEW) { q.set('mode', 'igloo'); q.set('lap', '1'); } else { q.set('mode', 'preview'); q.delete('lap'); } location.search = q.toString(); });
+  if (PREVIEW) mk('Outside view', (b) => { E.pView.outside = !E.pView.outside; b.textContent = E.pView.outside ? 'Inside view' : 'Outside view'; });
+  ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'click', 'wheel'].forEach((t) => bar.addEventListener(t, (e) => e.stopPropagation()));
+  document.body.appendChild(bar);
+}
+
 // keyboard is optional (it may not reach the page in the Igloo)
 addEventListener('keydown', (e) => {
   const k = e.key;
   if (k === 'F1') { document.getElementById('help').hidden ^= true; e.preventDefault(); return; }
-  if (k === 'F2') { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); return; }
+  if (k === 'F2' && !DESKTOP) { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); return; }
   if (k === 'F3' && PREVIEW) { E.pView.outside = !E.pView.outside; e.preventDefault(); return; }
   if (k === 'F7') { sfx.toggleMute(); e.preventDefault(); return; }
   if (k === 'F8') { paused = !paused; e.preventDefault(); return; }
@@ -235,7 +250,9 @@ function frame(now) {
   subUpdate(dt);
   room.update(dt, t);
   ui.update(dt);
-  if (PREVIEW) hud.textContent = `Preview · ${G.started ? (G.over ? (G.won ? 'escaped' : 'out of time') : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} left`) : 'not started'}${paused ? ' · paused' : ''} · drag to look, click to use · F1 help`;
+  E.pView.blockKeys = !!ui.app;
+  if (DESKTOP) hud.textContent = `${G.started ? (G.over ? (G.won ? 'Escaped!' : 'Out of time') : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} left`) : 'Not started'}${paused ? ' · paused' : ''} · drag to look around · click things to use them · A/D or arrow keys turn · F1 help`;
+  else if (PREVIEW) hud.textContent = `Preview · ${G.started ? (G.over ? (G.won ? 'escaped' : 'out of time') : `${Math.floor(Math.ceil(G.left) / 60)}:${String(Math.ceil(G.left) % 60).padStart(2, '0')} left`) : 'not started'}${paused ? ' · paused' : ''} · drag to look, click to use · F1 help`;
   else hud.hidden = true;
   E.render();
   requestAnimationFrame(frame);
@@ -257,3 +274,35 @@ window.__esc = {
     return E.dirToClient(v);
   },
 };
+
+// ---------------------------------------------------------------- Igloo Remote: trackpad and facilitator screen on the Surface
+const ANSWERS = {
+  inbox: 'Report the fake Microsoft 365 email and the Dan Hughes email: digit 4',
+  pc: 'Password biscuit2019: digit 8',
+  wb: 'VHYHQ with key 3 = SEVEN: digit 7',
+  door: 'Door code 487',
+  usb: 'Hand the USB stick in to IT Security (+30 s). Plugging it in costs 60 s.',
+  kill: '10.0.4.23 is beaconing to 185.220.101.47: isolate RECEPTION-PC',
+};
+connectRemote(E, {
+  id: 'lockdown', title: 'Lockdown',
+  chime: () => sfx.click(),
+  state() {
+    const H = globalThis.__REMOTE_HINTS || [];
+    const done = { inbox: G.solved.inbox, pc: G.solved.pc, wb: G.doorOpen, door: G.doorOpen, usb: !!G.usb, kill: G.solved.kill };
+    return {
+      phase: !G.started ? 'intro' : G.over ? (G.won ? 'won' : 'lost') : paused ? 'paused' : 'playing',
+      timer: { left: G.left, total: G.total },
+      caps: { pause: true, time: true, restart: true },
+      steps: H.map(([id, name, hs]) => ({ name, done: !!done[id], hints: hs, answer: ANSWERS[id] })),
+      info: [['Hints used in the game', String(G.hints.size)], ['Penalties', G.penalties ? Math.round(G.penalties) + ' s' : 'none']],
+      actions: G.started ? [] : [{ id: 'start', label: 'Start the game' }],
+    };
+  },
+  cmd(m) {
+    if (m.cmd === 'pause') paused = !!m.on;
+    else if (m.cmd === 'time') { G.left = Math.max(5, G.left + (+m.sec || 0)); }
+    else if (m.cmd === 'restart') host.restart();
+    else if (m.cmd === 'action' && m.id === 'start') { sfx.unlock(); G.start(); }
+  },
+});

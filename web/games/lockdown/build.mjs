@@ -6,4 +6,7 @@ const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const html = readFileSync('template.html', 'utf8').replace('/*BUNDLE*/', () => js);
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/lockdown.html', html);
-console.log('built', (html.length / 1024).toFixed(0), 'KB');
+// desktop edition: same game, ordinary first-person view for a PC or laptop screen
+const desk = html.replace('<title>', '<script>window.DEFAULT_MODE = "desktop";</script><title>').replace(/<title>[^<]*<\/title>/, '<title>Lockdown (desktop)</title>');
+writeFileSync('dist/lockdown-desktop.html', desk);
+console.log('built', (html.length / 1024).toFixed(0), 'KB + desktop');

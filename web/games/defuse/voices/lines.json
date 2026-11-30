@@ -1,0 +1,10 @@
+{
+ "armed": ["f", 1.05, "Device armed. Defuse sequence started. Good luck, team."],
+ "strike1": ["f", 1.0, "Strike one."],
+ "strike2": ["f", 1.0, "Strike two. One more, and the device detonates."],
+ "module": ["f", 1.0, "Module disarmed."],
+ "t120": ["f", 1.0, "Two minutes remaining."],
+ "t60": ["f", 1.0, "One minute remaining."],
+ "t30": ["f", 1.0, "Thirty seconds."],
+ "win": ["f", 1.05, "Device disarmed. Well done, team. Everybody can breathe again."]
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAYDAY: Flight NG214</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 16px; bottom: 14px; color: #9fb4c0; font: 13px 'Segoe UI', Arial, sans-serif; background: rgba(0,0,0,.55); padding: 6px 10px; border-radius: 6px; pointer-events: none; }
+  #help { position: fixed; left: 16px; top: 16px; color: #e6f4f8; font: 15px/1.6 'Segoe UI', Arial, sans-serif; background: rgba(4,10,16,.9); border: 1px solid #1f4a57; padding: 14px 18px; border-radius: 8px; max-width: 460px; }
+  #help b { color: #ffc040; display: inline-block; min-width: 70px; font-weight: 600; }
+  #help h1 { font-size: 16px; margin: 0 0 8px; font-weight: 600; }
+  #help p { margin: 10px 0 0; color: #9fb4c0; }
+</style>
+</head>
+<body>
+<div id="help" hidden><b>MAYDAY: Flight NG214</b><br>
+Click START. Everything is used by clicking: the radio, flight bag, avionics bay, galley cards, poster and navigation screen.<br>
+Facilitator menu: click the clock on the main display under the windscreen.<br>
+Preview: drag to look, F2 switches mode, F3 outside view. URL options: mode=igloo|preview, cube=2048, yaw=90, bloom=0, cursor=0.</div>
+<div id="hud"></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

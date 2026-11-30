@@ -1,0 +1,14 @@
+{
+ "keeper": ["m", 1.18, "So, you came. Every year on this night, Lady Eleanor walks this room, looking for her song. Find it before the clock strikes twelve, or she will be lost for another year. Keep your torch moving. And whatever you hear, don't leave her in the dark."],
+ "e_who": ["f", 1.25, "Who's there?"],
+ "e_look": ["f", 1.25, "Look at me."],
+ "e_song": ["f", 1.25, "My song. Help me find my song."],
+ "e_dark": ["f", 1.25, "Don't leave me in the dark."],
+ "e_here": ["f", 1.25, "I'm over here."],
+ "e_caught": ["f", 1.2, "Yes. Remember this one."],
+ "e_missed": ["f", 1.2, "You looked away."],
+ "e_wrong": ["f", 1.2, "No. That isn't my song."],
+ "e_late": ["f", 1.25, "Midnight is coming."],
+ "e_win": ["f", 1.2, "That's it. That's my song. Thank you."],
+ "e_lose": ["f", 1.3, "Another year. Alone."]
+}

@@ -354,6 +354,7 @@ export function createApps(G, sfx, room, host) {
     ['usb', 'Anything left lying around?', ['Check the windowsill. Before you do anything with what you find, read the notice board.', 'Never plug in a USB stick you found. Hand it in to IT Security.']],
     ['kill', 'The kill switch', ['The attack monitor on the server rack shows the firewall log. One internal IP keeps contacting the same outside address every 30 seconds.', 'It\'s 10.0.4.23. The asset register on the notice board says which machine that is.']],
   ];
+  globalThis.__REMOTE_HINTS = HINTS;
   const VOICEMAIL = "Hi, it's Alex. I'm stuck on a train and I've just seen the alert. We've got ransomware! Someone needs to get into the server room and use the kill switch to cut the infected machine off the network. The door code is split three ways. IT Security will send the first digit once the phishing in my inbox is dealt with. Sam has the second digit on their PC. And the third is on the whiteboard, encrypted the usual way. Oh, and don't plug in anything you find lying around. Good luck!";
   const S5 = { tab: 'voicemail', played: false, sel: 'alex1', heard: new Set() };
   const MSG = {

@@ -22,11 +22,24 @@ Games and teaching experiences for the B&FC Igloo (360° screen + floor, Igloo C
 | Be the Packet | networking: one HTTPS request hop by hop | – |
 | BULWARK | turret crew: grids, bearings, triangulation | – |
 | Access Denied | social engineering at a security gate | `docs/printables/access-denied-rulebook.pdf` |
+| MAYDAY | crew resource management: land a stricken airliner | – |
+| After Hours | after-hours office security walk-round | – |
+| The Hollow Crown | DM-run fantasy adventure (Surface as DM screen) | – |
+| Cleared for Upload | spotting what's safe to post online | `docs/games/cleared-for-upload/` (tutor guide) |
+| Four Corners | data analytics escape room (Pour Decisions data pack) | `docs/games/four-corners/` (tutor guide) |
 
-Build: `cd web && npm install && npm run build`. Output is `web/games/<game>/dist/<game>.html`.
+Build: `cd web && npm install && npm run build`. Output is `web/games/<game>/dist/<game>.html` (most games also build a `<game>-desktop.html` for laptops and classrooms).
+
+The Hollow Crown's cutscenes are in `web/games/hollow-crown/videos/` and are embedded at build time, so its HTML is about 13 MB.
 Load in ICE as a WebView: `file:///C:/IglooContent/<game>.html?mode=igloo&cube=2048`, resolution 7680 x 3840.
 
 Voice lines are already baked into each game's `src/voices.js`. To regenerate, install Piper (`pip install piper-tts`), download the en_GB voices to `~/piper-voices` (or set `PIPER_VOICES`) and run `python3 voices/make.py` in the game folder.
+
+## Igloo Remote
+
+`tools/igloo-remote/` is a small Windows relay (`Igloo Remote.exe`, Go, no install) that lets a Surface or phone on the same network act as a trackpad, facilitator screen or DM screen for any of the games above. Run the exe on the Igloo PC, then open the address it prints on the Surface and enter the room PIN. Facilitator views need the facilitator passcode (default set in `igloo-remote-facilitator-code.txt`). Games only connect when loaded with `?remote=<ip>:8800`. See `tools/igloo-remote/USER-GUIDE.txt`; the protocol and game connector (`game-connector/igloo-remote.js`) are in its README.
+
+Rebuild the exe: `cd tools/igloo-remote && GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o "Igloo Remote.exe" .`
 
 ## Unity
 

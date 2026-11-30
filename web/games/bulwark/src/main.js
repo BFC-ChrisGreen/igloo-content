@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { CFG, PREVIEW, createEngine } from './engine.js';
+import { CFG, PREVIEW, DESKTOP, createEngine } from './engine.js';
+import { setupDesktop } from './desk.js';
 import { createUI, CW, CH } from './ui.js';
 import { createAudio } from './audio.js';
 import { createApps } from './apps.js';
+import { connectRemote } from './igloo-remote.js';
 import { createStations, DEF } from './stations.js';
 import { buildCabin } from './cabin.js';
 import { onLogo } from './logo.js';
@@ -16,7 +18,7 @@ const RND = rng(seed * 7 + 1);
 const E = createEngine({ bloom: 0.6, bloomRadius: 0.5, bloomThreshold: 1.0 });
 E.shared.floorSpin.value = q.get('floorspin') === '1' ? 1 : 0;
 const sfx = createAudio({
-  listener: () => (PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
+  listener: () => (DESKTOP ? (E.pView.yaw * 180) / Math.PI : PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
   subtitle: (who, text, az, dur) => showSubtitle(who, text, dur),
 });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -36,6 +38,7 @@ let audioStatus = null;
 
 const cabin = buildCabin(); E.world.add(cabin.group);
 const ui = createUI(E.rig);
+const desk = setupDesktop(E, ui, { meshes: () => { try { return Object.values(stations.meshes); } catch (e) { return []; } } });
 const host = {
   start() { if (ST.started) return; ST.started = true; ui.close(); sfx.unlock(); sfx.startMusic(); setupSound(); sfx.speak('c_intro', { style: 'guard', az: 52 }); setTimeout(() => startMission(0), 1500); },
   retry() { ui.close(); startMission(ST.mi); },
@@ -212,6 +215,7 @@ function soundUpdate() {
 let downAt = null;
 function onMove(cx, cy) {
   const dir = E.pointerDir(cx, cy);
+  if (desk.active) desk.hover(!ui.app && !!desk.hitMesh(dir));
   if (ui.app) { ui.move(dir); ui.pointer(dir, null); return; }
   stations.move(dir); ui.pointer(dir, null);
 }
@@ -220,6 +224,7 @@ function onClick(cx, cy) {
   const dir = E.pointerDir(cx, cy);
   if (!dir) return;
   if (ui.app) { if (!ui.click(dir) && !ui.app.noClose) ui.close(); return; }
+  if (desk.click(dir)) return;
   if (!ST.started) return;
   stations.click(dir);
 }
@@ -229,7 +234,7 @@ addEventListener('pointerup', (e) => { if (downAt && Math.hypot(e.clientX - down
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (e.key === 'F1') { document.getElementById('help').hidden ^= true; e.preventDefault(); }
-  if (e.key === 'F2') { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
+  if (e.key === 'F2' && !DESKTOP) { q.set('mode', PREVIEW ? 'igloo' : 'preview'); location.search = q.toString(); e.preventDefault(); }
   if (e.key === 'F3' && PREVIEW) { E.pView.outside = !E.pView.outside; e.preventDefault(); }
 });
 
@@ -280,7 +285,7 @@ function frame(now) {
   subUpdate(dt);
   stations.update(gt);
   ui.update(dt);
-  if (PREVIEW) hud.textContent = `Preview · ${ST.missionTitle || 'not started'} · ${B.clockStr(ST.clock)} · drag to look, click to use · F1 help`;
+  if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${ST.missionTitle || 'not started'} · ${B.clockStr(ST.clock)} · drag to look, click to use · F1 help`;
   else hud.hidden = true;
   E.render();
   requestAnimationFrame(frame);
@@ -295,3 +300,20 @@ window.__bw = {
   ids(st) { return stations.regions(st).map((r) => r.id); },
   clientOfMap(p) { return E.dirToClient(stations.mapPoint(p)); },
 };
+
+// ---------------------------------------------------------------- Igloo Remote: trackpad and facilitator screen on the Surface
+function __bwAns(m) {
+  try { const tg = m.target, brg = B.bearingTo(B.NEST, tg), rng = Math.round((B.distKm(B.NEST, tg) * 1000) / 10) * 10, tk = B.solve(rng);
+    return [m.kind === 'train' ? `level crossing ${m.lc}` : m.target.name, 'grid ' + B.gridRef(tg), 'bearing ' + B.fmtBrg(brg), `range ${rng.toLocaleString('en-GB')} m`, tk ? `ticket ${tk.elev.toFixed(1)}°, ${tk.charges} charges, ${tk.flight.toFixed(1)} s` : ''].filter(Boolean).join(' · ');
+  } catch (e) { return ''; }
+}
+connectRemote(E, { id: 'bulwark', title: 'Bulwark', chime: () => sfx.click(),
+  state() {
+    return { phase: !ST.started ? 'intro' : ST.over ? 'won' : ST.paused ? 'paused' : 'playing', untimed: ST.mi >= 0 ? ST.missionTitle : 'Not timed',
+      caps: { pause: true, restart: true },
+      steps: MS.map((m, i) => ({ name: `Order ${i + 1}: ${m.title}`, done: !!ST.results[i], hints: [], answer: __bwAns(m) })),
+      info: [['Shots this order', String(ST.shots)], ['Medals', ST.medalsLine.replace('Medals: ', '') || '–']],
+      actions: !ST.started ? [{ id: 'start', label: 'Start' }] : [{ id: 'skip', label: 'Skip this order', confirm: true }, { id: 'retry', label: 'Retry this order', confirm: true }] };
+  },
+  cmd(m) { if (m.cmd === 'pause') ST.paused = !!m.on; else if (m.cmd === 'restart') host.restart(); else if (m.cmd === 'action') { if (m.id === 'start') host.start(); else if (m.id === 'skip') host.skipMission(); else if (m.id === 'retry') host.retry(); } },
+});
