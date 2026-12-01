@@ -76,6 +76,8 @@
   @keyframes idleSpin { to { transform:rotate(360deg); } }
   @keyframes fill { to { stroke-dashoffset:0; } }
   @keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-10px); } 75% { transform:translateX(10px); } }
+  #standbyBtn { background:#3a1c22; color:#ffd2cc; border:1px solid #7a3a40; }
+  #standbyBtn.armed { background:#b0322a; color:#fff; border-color:#ff8a80; }
   #wait.leaving { animation:fadeOut .6s forwards; }
   @keyframes fadeOut { to { opacity:0; } }
 
@@ -175,6 +177,7 @@
   <span id="chip" class="hidden"></span>
   <div id="views"></div>
   <button class="primary hidden" id="beginBtn">Begin</button>
+  <button class="small hidden" id="standbyBtn" title="Power the games down to standby">⏻ Standby</button>
   <button class="small" id="lockBtn">Lock</button>
 </header>
 <div id="stage" class="m-pad">
@@ -300,6 +303,8 @@ STR = { ...STR0 };
   $('pad0').appendChild(b);
 });
 function showLogin(msg) { $('login').classList.remove('hidden'); entry = ''; $('pinShow').textContent = ''; $('loginMsg').textContent = msg || ''; }
+// Standby (only while the launcher is on the wall): tap twice, like the button on the wall
+$('standbyBtn').onclick = (e) => armedClick(e.currentTarget, 'standby', '⏻ Standby', () => { send({ cmd: 'standby' }); toast('Powering the games down'); });
 $('lockBtn').onclick = () => { send({ cmd: 'dmbye' }); store.del('igloo-pin'); pin = ''; if (ws) { ws.onclose = null; ws.close(); } showLogin(); };
 
 ['1','2','3','4','5','6','7','8','9','⌫','0','OK'].forEach((k) => {
@@ -383,6 +388,7 @@ function setMode(m) {
 function refresh() {
   const live = !!lastHeard && (about || isDM);
   const standby = !!(about && about.standby); // the launcher is powered down: show the power button
+  $('standbyBtn').classList.toggle('hidden', !(live && about && about.id === 'launcher' && !standby));
   $('waitHead').textContent = standby ? 'The games are on standby' : 'The Igloo is ready';
   if (live && !standby && !$('wait').classList.contains('hidden') && !$('wait').classList.contains('leaving')) {
     $('wait').classList.add('leaving'); clearTimeout(powerT);

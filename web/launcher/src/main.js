@@ -335,7 +335,7 @@ remote = connectRemote(E, { id: 'launcher', title: 'Igloo games', chime: () => b
   },
   cmd(m) {
     if (m.cmd === 'wake' || (m.cmd === 'action' && m.id === '__wake')) wake();
-    else if (m.cmd === 'action' && m.id === '__standby') goStandby();
+    else if (m.cmd === 'standby' || (m.cmd === 'action' && m.id === '__standby')) goStandby();
     else if (m.cmd === 'action' && byId[m.id] && !sb.on) launch(m.id);
   },
 });

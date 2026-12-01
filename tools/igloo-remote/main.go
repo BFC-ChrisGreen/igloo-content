@@ -75,9 +75,9 @@ func loadCode() string {
 	return "1471"
 }
 
-// Commands a Surface may send before the facilitator passcode: the trackpad, and the movement
-// pad for games that can walk.
-var openCmds = map[string]bool{"pointer": true, "pointerto": true, "tap": true, "about": true, "move": true, "turn": true}
+// Commands a Surface may send before the facilitator passcode: the trackpad, the movement pad
+// for games that can walk, and standby (only the launcher acts on it).
+var openCmds = map[string]bool{"pointer": true, "pointerto": true, "tap": true, "about": true, "move": true, "turn": true, "standby": true}
 
 func isLocal(r *http.Request) bool {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
