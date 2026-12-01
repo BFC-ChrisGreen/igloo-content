@@ -63,6 +63,10 @@ Ready-to-run copies of every web game in this repo. Each \`.html\` file is a com
 |---|---|---|---|
 ${rows}
 
+## Play online
+
+The launcher is published at **[https://bfc-chrisgreen.github.io/igloo-content/](https://bfc-chrisgreen.github.io/igloo-content/)**. In ICE, use \`https://bfc-chrisgreen.github.io/igloo-content/?mode=igloo&cube=2048&remote=8800\` as the WebView address (same settings as below). It updates by itself a few minutes after anything is pushed to \`master\`.
+
 ## Set up once: the launcher
 
 \`index.html\` is a launcher: a ring of every game round the room. Set it up in Igloo Core Engine once and you never need another session. Click a game and it opens in the same WebView; in any game, the facilitator menu has **All games** to come back.
