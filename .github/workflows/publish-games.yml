@@ -1,0 +1,109 @@
+# Publishes the Igloo games to GitHub Pages every time something lands on master.
+#
+# It rebuilds every web game, the icons and the launcher from source, refreshes Built-Games/
+# (committing it back only if something changed), then publishes the site:
+#   https://bfc-chrisgreen.github.io/igloo-content/            -> redirects to the launcher
+#   https://bfc-chrisgreen.github.io/igloo-content/Built-Games/ -> launcher, games, desktop versions
+#
+# So a new game only needs its source in web/games/<id>/, an entry in web/games.json and an icon
+# in web/icons/make_icons.py. Once that is merged into master, it appears in the launcher online
+# and in the Igloo PC's self-updating copy without anyone running npm by hand.
+#
+# One-off setting: Settings > Pages > Source must be "GitHub Actions".
+
+name: Publish games
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'web/**'
+      - 'tools/igloo-remote/**'
+      - 'docs/**'
+      - 'Built-Games/**'
+      - 'index.html'
+      - '.github/workflows/publish-games.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish-games
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check every game folder is registered
+        run: |
+          node -e '
+            const fs = require("fs");
+            const ids = new Set(JSON.parse(fs.readFileSync("web/games.json", "utf8")).games.map((g) => g.id));
+            const missing = fs.readdirSync("web/games").filter((d) => fs.statSync("web/games/" + d).isDirectory() && !ids.has(d));
+            if (missing.length) {
+              console.error("These game folders are not in web/games.json, so they would not appear in the launcher: " + missing.join(", "));
+              process.exit(1);
+            }
+            console.log("All " + ids.size + " games are registered.");
+          '
+
+      - name: Install tools
+        run: |
+          cd web && npm install --no-audit --no-fund
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Build icons, games, launcher and Built-Games
+        run: |
+          cd web
+          npm run icons
+          npm run package
+
+      - name: Commit Built-Games if it changed
+        run: |
+          git add Built-Games
+          if git diff --cached --quiet; then
+            echo "Built-Games is already up to date."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Refresh Built-Games (automatic, from ${GITHUB_SHA::7})"
+            git push origin HEAD:master
+          fi
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r Built-Games _site/Built-Games
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

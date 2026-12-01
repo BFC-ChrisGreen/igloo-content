@@ -19,7 +19,16 @@ Chris's Igloo is a continuous circular 360° screen at right angles to a project
 - **Output a 2:1 equirectangular image** filling the window. Render the 3D world with a `CubeCamera` (HalfFloat cube target, ~1536 default, `?cube=2048` for 8K), then a full-screen shader maps each output pixel to a direction: `lon=(u-.5)*2π+yaw, lat=(v-.5)π, d=(cos lat·sin lon, sin lat, −cos lat·cos lon)` (0° = −z = front, clockwise from above).
 - **Bloom** via EffectComposer + UnrealBloomPass + OutputPass. Use `NoToneMapping` so UI panels keep exact colours; set the bloom threshold to ~1.0 and keep panel/screen colours ≤0.93 so white UI doesn't glow; emissive lights and LEDs use HDR colours >1.
 - **Laptop preview mode** (auto when aspect < 1.95, or `?mode=preview`): wrap the output texture onto a 3D cylinder + floor and let the user drag to look and click. `?mode=igloo` forces Igloo output. F2 toggles, F3 gives an outside view.
-- **Loading on the Igloo** (give Chris these steps): copy the file to e.g. `C:\IglooContent\`; Add Content > WebView; URL `file:///C:/IglooContent/<file>.html?mode=igloo&cube=2048`; Resolution 7680 x 3840; Dynamic Browser Resolution off; Custom FPS 60 if offered; Effects > Add Effect > True Perspective; Control Panel > Cast Mouse, then click the WebView to focus it. Troubleshooting URL options: `&bloom=0` if it stutters, `&yaw=90` to rotate the scene.
+- **Loading on the Igloo:** every game is reached through the launcher, so there is nothing to copy. The ICE WebView points at `https://bfc-chrisgreen.github.io/igloo-content/?mode=igloo&cube=2048&remote=8800` (or the offline copy, `file:///C:/IglooContent/igloo-content/Built-Games/index.html?mode=igloo&cube=2048`); Resolution 7680 x 3840; Dynamic Browser Resolution off; Custom FPS 60 if offered; Effects > Add Effect > True Perspective. Troubleshooting URL options: `&bloom=0` if it stutters, `&yaw=90` to rotate the scene.
+
+## Publishing (always do this for a new game, without being asked)
+A new game is not finished until it is in the launcher and on the website. The `Publish games` GitHub Actions workflow (`.github/workflows/publish-games.yml`) does the build and publishing on every push to `master`, so the session only has to register the game and get it onto `master`:
+1. Source in `web/games/<id>/` (copy the closest game; keep `allgames.js`, the `HOME_AT` hook and the Igloo Remote adapter in `main.js`).
+2. An entry in `web/games.json` (id, title, about, length, plus printables/guides if any). The workflow fails if a folder in `web/games/` has no entry.
+3. An icon function in `web/icons/make_icons.py`.
+4. Build and test locally (`cd web && npm install && npm run icons && npm run package`), then commit the source and `Built-Games/` together.
+5. Get it onto `master`: Chris's own sessions push straight to `master`. Contributors push a branch and open a pull request with `gh api repos/BFC-ChrisGreen/igloo-content/pulls`. Once it is merged the workflow rebuilds `Built-Games/`, publishes the site and the Igloo PC's self-updating copy picks it up.
+6. In the reply, give the direct links: `https://bfc-chrisgreen.github.io/igloo-content/Built-Games/<id>.html` and `https://bfc-chrisgreen.github.io/igloo-content/Built-Games/Desktop%20versions/<id>-desktop.html` (live a couple of minutes after the merge).
 
 ## Interaction pattern
 - Map a click from page coordinates to a world direction using the inverse of the projection (equirect formula above; in preview, ray from the preview camera). Raycast against invisible hitbox meshes (`visible=false` still raycasts).
