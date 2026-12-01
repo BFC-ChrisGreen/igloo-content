@@ -16,6 +16,18 @@ Surface (or a phone on the same Wi-Fi). The page changes to suit whichever game 
   Trackpad + facilitator   Both side by side (the default).
   The Hollow Crown         DM panel, Script, and Panel + script, plus the Trackpad.
 
+AN APP ICON ON THE SURFACE
+  Edge won't offer "Install this site as an app" for this page (it isn't https), so make a
+  shortcut that opens it in its own window, with no address bar:
+  1. Right-click the Surface desktop > New > Shortcut. For the location, paste
+     "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --app=http://IGLOO-PC:8800
+     (use the address this window shows). Name it Igloo Remote.
+  2. For the icon: open http://IGLOO-PC:8800/favicon.ico in Edge and save it as
+     igloo-remote.ico (e.g. in Documents). Then right-click the shortcut > Properties >
+     Change Icon > Browse, and pick that file.
+  3. Right-click the shortcut > Pin to Start or Pin to taskbar if you like.
+  The window and taskbar show the Igloo Remote name and icon.
+
 STANDBY AND THE POWER BUTTON
   Keep the launcher open on the Igloo (load the Launcher session when ICE starts) and power the
   games off and on with standby, instead of opening and closing sessions:

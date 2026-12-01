@@ -25,6 +25,13 @@ var skinFS embed.FS
 //go:embed remote.html
 var dmPage []byte
 
+// the app icon and name for the Surface (browser tab, "Pin to Start", app shortcuts)
+//
+//go:embed app
+var appFS embed.FS
+
+const manifest = `{"name":"Igloo Remote","short_name":"Igloo Remote","description":"Trackpad, movement pad and facilitator screen for the Igloo games","start_url":"/","scope":"/","display":"standalone","background_color":"#0d1320","theme_color":"#0d1320","icons":[{"src":"/app/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/app/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/app/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}`
+
 //go:embed script.json
 var scriptJSON []byte
 
@@ -306,6 +313,17 @@ func main() {
 	iceReady := loadICE().api
 	skinSub, _ := fs.Sub(skinFS, "skin")
 	http.Handle("/skin/", http.StripPrefix("/skin/", cacheFor(http.FileServer(http.FS(skinSub)))))
+	appSub, _ := fs.Sub(appFS, "app")
+	http.Handle("/app/", http.StripPrefix("/app/", cacheFor(http.FileServer(http.FS(appSub)))))
+	http.HandleFunc("/manifest.webmanifest", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/manifest+json")
+		w.Write([]byte(manifest))
+	})
+	http.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := appFS.ReadFile("app/igloo-remote.ico")
+		w.Header().Set("Content-Type", "image/x-icon")
+		w.Write(b)
+	})
 	http.HandleFunc("/ws", handleWS)
 	http.HandleFunc("/script.json", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("code") != facCode {
