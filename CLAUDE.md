@@ -32,8 +32,7 @@ This repo is shared with contributors. To get going:
 1. Read this file, then `.claude/skills/igloo-web/SKILL.md` before touching `web/`.
 2. **To use a game**, take it from `Built-Games/` (its README says how to load it in the Igloo).
 3. **To change or add a game**, work in `web/games/<game>/src/`, build with `cd web && npm install && npm run build`, test, then refresh `Built-Games/` with `npm run package` and commit both the source and `Built-Games/`.
-4. Contributors: work on a branch and open a pull request into `master`.
-   Chris's own Claude sessions: when a new game is finished, push it (source, `Built-Games/` refresh, icon, docs) straight to `master`. No branch or pull request.
+4. Everyone, contributors included: when a new game is finished, push it (source, `Built-Games/` refresh, icon, docs) straight to `master`. No branch or pull request. The Publish games workflow then puts it in the launcher and on the website.
 5. If you clone without Git LFS, PNGs and PDFs outside `Built-Games/` and `docs/games/` are pointer files. Install Git LFS and run `git lfs pull` before running `npm run package`, or it will skip them (it keeps their last committed copy).
 
 ## Which skill to use

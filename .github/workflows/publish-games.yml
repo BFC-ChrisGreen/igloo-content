@@ -65,8 +65,9 @@ jobs:
 
       - name: Install tools
         run: |
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-inter
           cd web && npm install --no-audit --no-fund
-          pip install playwright
+          pip install playwright fonttools
           python -m playwright install --with-deps chromium
 
       - name: Build icons, games, launcher and Built-Games

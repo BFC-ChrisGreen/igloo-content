@@ -27,7 +27,7 @@ A new game is not finished until it is in the launcher and on the website. The `
 2. An entry in `web/games.json` (id, title, about, length, plus printables/guides if any). The workflow fails if a folder in `web/games/` has no entry.
 3. An icon function in `web/icons/make_icons.py`.
 4. Build and test locally (`cd web && npm install && npm run icons && npm run package`), then commit the source and `Built-Games/` together.
-5. Get it onto `master`: Chris's own sessions push straight to `master`. Contributors push a branch and open a pull request with `gh api repos/BFC-ChrisGreen/igloo-content/pulls`. Once it is merged the workflow rebuilds `Built-Games/`, publishes the site and the Igloo PC's self-updating copy picks it up.
+5. Push straight to `master` (everyone, contributors included, no branch or pull request). The workflow then rebuilds `Built-Games/`, publishes the site and the Igloo PC's self-updating copy picks it up. Check the "Publish games" run succeeded (`gh api repos/BFC-ChrisGreen/igloo-content/actions/runs?per_page=1`).
 6. In the reply, give the direct links: `https://bfc-chrisgreen.github.io/igloo-content/Built-Games/<id>.html` and `https://bfc-chrisgreen.github.io/igloo-content/Built-Games/Desktop%20versions/<id>-desktop.html` (live a couple of minutes after the merge).
 
 ## Interaction pattern
