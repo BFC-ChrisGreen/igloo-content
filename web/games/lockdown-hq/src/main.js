@@ -23,7 +23,10 @@ const ui = createUI(E.rig);
 const rig = E.rig;
 const BASE_YAW = CFG.yaw;
 const START = [0, 4.7];
-rig.position.set(START[0], 0, START[1]);
+// eye height: the building is laid out for an eye 1.6 m above the floor; the rig sits EYE_Y lower,
+// so players see the office from about 1.45 m (more like standing in it than looking down on it)
+const EYE_Y = -0.15;
+rig.position.set(START[0], EYE_Y, START[1]);
 if (DESKTOP) { const open0 = ui.open.bind(ui); ui.open = (app, dir) => { if (dir) E.lookToward(new THREE.Vector3(dir.x, 0, dir.z)); return open0(app, dir); }; }
 const azOf = (v) => (Math.atan2(v.x, -v.z) * 180) / Math.PI;
 const deg = (r) => (r * 180) / Math.PI;
@@ -203,10 +206,10 @@ function stepWalk(dt) {
   if (route) {
     const tgt = route.pts[route.i], dx = tgt[0] - p.x, dz = tgt[1] - p.z, L = Math.hypot(dx, dz), stepL = AUTO * dt;
     if (DESKTOP && L > 0.3) E.lookToward(new THREE.Vector3(dx, -0.05 * L, dz));
-    if (L <= stepL) { p.x = tgt[0]; p.z = tgt[1]; route.i++; if (route.i >= route.pts.length) { const then = route.then; stopWalking(); rig.position.set(p.x, 0, p.z); if (then) then(); return; } }
+    if (L <= stepL) { p.x = tgt[0]; p.z = tgt[1]; route.i++; if (route.i >= route.pts.length) { const then = route.then; stopWalking(); rig.position.set(p.x, EYE_Y, p.z); if (then) then(); return; } }
     else { p.x += (dx / L) * stepL; p.z += (dz / L) * stepL; }
   } else if (vel.lengthSq() > 1e-6) { p.x += vel.x * dt; p.z += vel.y * dt; nav.collide(p); }
-  rig.position.set(p.x, 0, p.z);
+  rig.position.set(p.x, EYE_Y, p.z);
 }
 addEventListener('keydown', (e) => { if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(e.key.toLowerCase()) && !ui.app) e.preventDefault(); });
 
@@ -413,7 +416,7 @@ function frame(now) {
   if (G.started && !paused) stepWalk(dt);
   here = roomAt(rig.position.x, rig.position.z) || here;
   updatePlaces();
-  const h = heading(); fwd.position.set(Math.sin(h) * 0.95, F + 0.015, -Math.cos(h) * 0.95); fwd.rotation.set(-Math.PI / 2, -h, 0, 'YXZ');
+  const h = heading(); fwd.position.set(Math.sin(h) * 0.95, F - EYE_Y + 0.015, -Math.cos(h) * 0.95); fwd.rotation.set(-Math.PI / 2, -h, 0, 'YXZ');
   target.rotation.z += dt * 0.8;
   flash = Math.max(0, flash - dt * 2.5);
   E.projMat.uniforms.fade.value = 1 - flash * 0.3;
@@ -443,7 +446,7 @@ window.__hq = {
   get here() { return here; },
   get route() { return route; },
   eye: () => [rig.position.x, rig.position.z],
-  teleport(x, z) { stopWalking(); rig.position.set(x, 0, z); },
+  teleport(x, z) { stopWalking(); rig.position.set(x, EYE_Y, z); },
   walkTo,
   panelPNG() { const p = rig.children.find((c) => c.renderOrder === 901); return p.material.map.userData.canvas.toDataURL(); },
   // page coordinates of an object (or a sign: 'go:meeting'), or null if it can't be seen from here
