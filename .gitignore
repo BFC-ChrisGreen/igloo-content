@@ -29,6 +29,8 @@ web/games/*/voices/*.mp3
 Thumbs.db
 tools/igloo-remote/igloo-remote-pin.txt
 tools/igloo-remote/igloo-remote-facilitator-code.txt
+tools/igloo-remote/igloo-remote-ice.txt
+igloo-remote-ice.txt
 web/package-lock.json
 __pycache__/
 web/launcher/dist/

@@ -193,7 +193,7 @@
   <div class="pane" id="panePanel"><img id="panel" alt="DM panel" draggable="false"></div>
   <div class="pane" id="paneScript"><div id="chips"></div><div id="pin"></div><div id="script"><p style="color:#9a8e78">The script arrives from the game when it connects.</p></div></div>
 </div>
-<div id="wait"><b>Waiting for a game</b><div>Load a game on the Igloo. It will appear here by itself.</div><div id="status"></div></div>
+<div id="wait"><b>Waiting for a game</b><div>Load a game on the Igloo, or open the games launcher from here. It will appear here by itself.</div><button class="primary" id="openLauncher" style="margin-top:14px;padding:14px 28px;font-size:19px">Open the games launcher</button><div id="iceMsg" style="max-width:520px"></div><div id="status"></div></div>
 <div id="toast"></div>
 
 <script>
@@ -291,6 +291,7 @@ function connect() {
     if (m.type === 'unlocked') { elevated = true; store.set('ir-fac', facCode); $('codeBox').classList.add('hidden'); send({ cmd: 'dmhello' }); send({ cmd: 'about' }); mode = null; refresh(); return; }
     if (m.type === 'badcode') { facCode = ''; store.del('ir-fac'); codeEntry = ''; $('codeShow').textContent = ''; $('codeMsg').textContent = 'That passcode is not right.'; return; }
     if (m.type === 'locked') { elevated = false; isDM = false; S = null; mode = null; $('chip').classList.add('hidden'); $('beginBtn').classList.add('hidden'); refresh(); return; }
+    if (m.type === 'ice') { $('iceMsg').textContent = m.text; $('openLauncher').disabled = false; toast(m.ok ? 'Opening the launcher' : 'Couldn\'t open the launcher'); return; }
     if (m.type === 'gone') { about = null; S = null; isDM = false; lastHeard = 0; refresh(); return; }
     lastHeard = performance.now();
     if (m.type === 'about') { const first = !about || about.id !== m.id; about = m; if (first) { S = null; mode = null; } refresh(); }
@@ -310,6 +311,8 @@ setInterval(() => {
   if (lastHeard && performance.now() - lastHeard > 10000) { lastHeard = 0; refresh(); }
   $('status').innerHTML = ['Igloo Remote: ' + (ws && ws.readyState === 1 ? 'connected' : 'not connected'), 'Game: ' + (lastHeard ? 'connected' : 'not heard from yet')].concat(lastErr ? ['Error from the game: ' + esc(lastErr)] : []).join('<br>');
 }, 2000);
+
+$('openLauncher').onclick = () => { $('openLauncher').disabled = true; $('iceMsg').textContent = 'Asking the Igloo to open the games launcher...'; send({ cmd: 'openlauncher' }); setTimeout(() => { $('openLauncher').disabled = false; }, 8000); };
 
 // ---------------------------------------------------------------- views
 function available() {

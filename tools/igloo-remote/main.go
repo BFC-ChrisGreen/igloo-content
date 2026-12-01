@@ -206,6 +206,22 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 			}
 			continue
 		}
+		if cm.Cmd == "openlauncher" {
+			mu.Lock()
+			running := len(games) > 0
+			mu.Unlock()
+			if running {
+				c.Send(`{"type":"ice","ok":true,"text":"A game is already running on the Igloo."}`)
+				continue
+			}
+			logf("Surface asked to open the games launcher")
+			go func() {
+				ok, text := openLauncher()
+				b, _ := json.Marshal(map[string]any{"type": "ice", "ok": ok, "text": text})
+				c.Send(string(b))
+			}()
+			continue
+		}
 		if cm.Cmd == "lockfac" {
 			mu.Lock()
 			facs[c] = false
@@ -266,6 +282,7 @@ func main() {
 	flag.Parse()
 	pin = loadPin()
 	facCode = loadCode()
+	iceReady := loadICE().apikey != ""
 	skinSub, _ := fs.Sub(skinFS, "skin")
 	http.Handle("/skin/", http.StripPrefix("/skin/", cacheFor(http.FileServer(http.FS(skinSub)))))
 	http.HandleFunc("/ws", handleWS)
@@ -298,6 +315,11 @@ func main() {
 	fmt.Println("Room PIN:", pin, "  (change it in igloo-remote-pin.txt next to this file)")
 	fmt.Println("Facilitator screens need the facilitator passcode (set in igloo-remote-facilitator-code.txt).")
 	fmt.Println("Tip: you can minimise this window. Clicking inside it no longer pauses it.")
+	if iceReady {
+		fmt.Println("The Surface can open the games launcher when nothing is running (igloo-remote-ice.txt).")
+	} else {
+		fmt.Println("To let the Surface open the games launcher when nothing is running, put the ICE API key in igloo-remote-ice.txt.")
+	}
 	fmt.Println()
 	if err := http.ListenAndServe(fmt.Sprintf(":%d", *port), nil); err != nil {
 		fmt.Println("Could not start:", err)

@@ -16,6 +16,18 @@ Surface (or a phone on the same Wi-Fi). The page changes to suit whichever game 
   Trackpad + facilitator   Both side by side (the default).
   The Hollow Crown         DM panel, Script, and Panel + script, plus the Trackpad.
 
+OPENING THE GAMES WHEN NOTHING IS RUNNING
+  If no game is loaded, the Surface shows "Open the games launcher". That asks Igloo Core
+  Engine to load the saved session with the launcher in it. Set it up once:
+  1. In ICE, save the session that has the launcher WebView (e.g. call it "Igloo games").
+  2. Open igloo-remote-ice.txt next to Igloo Remote.exe (it appears after the first run).
+  3. apikey= the LAST TWO PARTS of the licence key from ICE > Config > Activate,
+     e.g. 09345D-0B7677. session= the name of the saved session.
+  4. Press the button on the Surface. The black window shows what ICE replied, including its
+     list of sessions. If the launcher doesn't open, check whether ICE wants the session's
+     name or its id and change the load= line (the file explains how).
+  Keep this file off GitHub: it holds the ICE key. Changes work from the next button press.
+
 FACILITATOR PASSCODE
   Anyone with the room PIN gets the trackpad only. The facilitator and DM screens need
   the facilitator passcode: 1471. Tap "🔒 Facilitator" and enter it.

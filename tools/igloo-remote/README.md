@@ -23,6 +23,10 @@ Surface / phone (browser) ───ws://IGLOO-PC:8800/ws?role=fac&pin=──┘
 - The relay forwards Surface commands to every connected game and game messages to every Surface, and remembers the last `about`/`state` for late joiners.
 - Pure Go standard library (own RFC 6455 WebSocket in `ws.go`). Windows QuickEdit is disabled at start-up so clicking the console can't freeze it.
 
+## Opening the launcher when nothing is running
+
+With no game connected, the Surface's waiting screen has **Open the games launcher**. It sends `{cmd:'openlauncher'}` (allowed with the room PIN alone). The relay (`ice.go`) connects to the Igloo Core Engine API over TCP (default `127.0.0.1:10000`), sends `apikey?value=<key>`, `sessionList/get` and then the load message (default `session/load?name={session}`), and prints everything ICE sends back in the console. All of it is set in `igloo-remote-ice.txt` next to the exe, created on first run and git-ignored because it holds the ICE key. The exact `session/load` arguments are not confirmed yet: check them on the Igloo PC and update the default in `ice.go` once known.
+
 ## Game protocol
 
 Games include `game-connector/igloo-remote.js` and call `connectRemote(E, adapter)`:
