@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lockdown: Head Office</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; }
+  #viewbar { position: fixed; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 20; }
+  #viewbar button { font: 600 14px 'Segoe UI', Arial, sans-serif; color: #fff; background: rgba(20,32,52,.85); border: 1px solid #4a6a90; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  #viewbar button:hover { background: rgba(40,70,110,.95); }
+  #hud { position: fixed; left: 16px; bottom: 14px; color: #9fb4c0; font: 13px 'Segoe UI', Arial, sans-serif; background: rgba(0,0,0,.55); padding: 6px 10px; border-radius: 6px; pointer-events: none; }
+  #help { position: fixed; left: 16px; top: 16px; color: #e6f4f8; font: 15px/1.6 'Segoe UI', Arial, sans-serif; background: rgba(4,10,16,.9); border: 1px solid #1f4a57; padding: 14px 18px; border-radius: 8px; max-width: 460px; }
+  #help b { color: #ffc040; display: inline-block; min-width: 70px; font-weight: 600; }
+  #help h1 { font-size: 16px; margin: 0 0 8px; font-weight: 600; }
+  #help p { margin: 10px 0 0; color: #9fb4c0; }
+  #rooms { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 5px; z-index: 20; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+  #rooms button { font: 600 13px 'Segoe UI', Arial, sans-serif; color: #e6f4f8; background: rgba(18,48,79,.88); border: 1px solid #7fb6e6; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  #rooms button:hover { background: rgba(40,80,120,.95); }
+  #rooms button.here { background: #ffc040; color: #1a1406; border-color: #ffc040; }
+</style>
+</head>
+<body>
+<div id="help" hidden>
+  <h1>Lockdown: Head Office · keys</h1>
+  <div><b>Clock</b>Click any wall clock for the facilitator menu</div>
+  <div><b>W A S D</b>Walk (the Move pad on the Surface does the same)</div>
+  <div><b>Q / E</b>Turn (arrow keys too)</div>
+  <div><b>Click</b>A sign, the floor or anything far away to walk there</div>
+  <div><b>F5</b>Restart the game</div>
+  <div><b>F8</b>Pause / resume the timer</div>
+  <div><b>F7</b>Sound on / off</div>
+  <div><b>F2</b>Switch between Igloo output and laptop preview</div>
+  <div><b>F3</b>Preview only: inside / outside view</div>
+  <div><b>Esc</b>Close the open screen (in Igloo, Esc also stops mouse casting)</div>
+  <div><b>F1</b>Hide this panel</div>
+  <p>URL options: ?time=20 (minutes) · &amp;cursor=0 hides the in-room pointer · &amp;cube=2048 sharper · &amp;bloom=0 faster · &amp;yaw=90 rotates the room</p>
+</div>
+<div id="hud"></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

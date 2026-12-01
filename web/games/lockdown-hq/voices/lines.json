@@ -1,0 +1,11 @@
+{
+ "alex1": ["f", 1.05, "Hi, it's Alex. I'm stuck on a train and I've just seen the alert. We've got ransomware! Someone needs to get into the server room and use the kill switch to cut the infected machine off the network. The door code is split three ways. I T Security will send the first digit once the phishing in my inbox is dealt with. Sam has the second digit on their PC. And the third is on the whiteboard, encrypted the usual way. Oh, and don't plug in anything you find lying around. Good luck!"],
+ "alex2": ["f", 1.0, "It's Alex again. I can see the encryption spreading on my phone. Remember, the door code is three digits. One from I T Security, one from Sam's computer, and one from the whiteboard. Please hurry!"],
+ "pa_start": ["m", 1.08, "Attention all staff. A cyber attack is in progress, and the building network is in lockdown. Please do not switch off any computers. I T staff, report to the server room immediately."],
+ "pa_warn": ["m", 1.08, "Warning. File encryption has been detected on most company servers. Five minutes until total shutdown."],
+ "pa_win": ["m", 1.08, "Attention all staff. The cyber attack has been contained, and the lockdown is over. Thank you, everyone."],
+ "evil1": ["m", 1.15, "Hello, Northgate. Your network belongs to us now. Soon, every file you own will be encrypted. Tick, tock."],
+ "evil_door": ["m", 1.15, "Clever. You found the door code. But which machine is mine?"],
+ "evil2": ["m", 1.15, "Two minutes left. You will never find me in time."],
+ "evil_lose": ["m", 1.15, "Encryption complete. Your files are ours now. Check your screens for payment instructions."]
+}

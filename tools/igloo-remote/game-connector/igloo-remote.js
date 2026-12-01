@@ -1,6 +1,8 @@
 // Igloo Remote connector: links this game to the Surface through the Igloo Remote program
 // running on the same PC. It gives the Surface a trackpad for the wall, and (when the game
 // supplies state()) a facilitator screen with the timer, controls, hints and answers.
+// Games that supply move() also get a movement pad: {cmd:'move', x, y} (-1..1, y = forward)
+// while a thumb is on the stick, and {cmd:'turn', d} (-1, 0 or 1) for the turn buttons.
 //   ?remote=0      turn it off
 //   ?remote=8801   use a different port (default 8800)
 // The desktop versions only connect when ?remote is given.
@@ -18,7 +20,7 @@ export function connectRemote(E, A) {
 
   const pad = makeTrackpad();
 
-  function about() { say({ type: 'about', id: A.id, title: A.title, caps: { trackpad: true, facilitator: !!A.state } }); }
+  function about() { say({ type: 'about', id: A.id, title: A.title, caps: { trackpad: true, facilitator: !!A.state, move: !!A.move } }); }
   function say(o) { try { if (open && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (e) { /* ignore */ } }
   function connect() {
     try { ws = new WebSocket(`ws://127.0.0.1:${port}/ws?role=game`); } catch (e) { retry(); return; }
@@ -31,11 +33,12 @@ export function connectRemote(E, A) {
       try {
         if (m.cmd === 'about') about();
         else if (pad.handle(m)) { /* trackpad */ }
+        else if ((m.cmd === 'move' || m.cmd === 'turn') && A.move) A.move(m);
         else if (m.cmd === 'say') { banner(String(m.text || '').slice(0, 220)); A.chime && A.chime(); }
         else if (m.cmd === 'action' && m.id === '__home') goHome();
         else if (A.cmd && !/^dm/.test(m.cmd)) A.cmd(m);
       } catch (e) { console.warn('remote command failed', e); }
-      if (m.cmd !== 'pointer' && m.cmd !== 'dmping') setTimeout(sendState, 60);
+      if (m.cmd !== 'pointer' && m.cmd !== 'dmping' && m.cmd !== 'move' && m.cmd !== 'turn') setTimeout(sendState, 60);
     };
   }
   function retry() { setTimeout(connect, Math.min(15000, 2000 + tries++ * 1500)); }

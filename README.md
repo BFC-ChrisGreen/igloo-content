@@ -31,6 +31,7 @@ Games and teaching experiences for the B&FC Igloo (360° screen + floor, Igloo C
 | The Hollow Crown | DM-run fantasy adventure (Surface as DM screen) | `docs/games/hollow-crown/` (character sheets) |
 | Cleared for Upload | spotting what's safe to post online | `docs/games/cleared-for-upload/` (tutor guide) |
 | Four Corners | data analytics escape room (Pour Decisions data pack) | `docs/games/four-corners/` (tutor guide) |
+| Lockdown: Head Office | cyber escape room you walk round (click to walk, Surface movement pad) | `docs/games/lockdown-hq/` (facilitator notes) |
 
 Build: `cd web && npm install && npm run build`. Refresh `Built-Games/` with `npm run package`. Output is `web/games/<game>/dist/<game>.html` (most games also build a `<game>-desktop.html` for laptops and classrooms).
 

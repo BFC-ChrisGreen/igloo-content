@@ -6,6 +6,9 @@ Surface (or a phone on the same Wi-Fi). The page changes to suit whichever game 
   Trackpad       Drag to move the pointer on the wall, tap (or the big Click button) to
                  click. No Cast Mouse needed. Centre puts the pointer back in front;
                  the - / + buttons change the speed.
+  Movement pad   In games where you walk round (Lockdown: Head Office) a stick and two turn
+                 buttons appear beside the trackpad. Push the stick to walk (up is forward),
+                 hold a turn button to turn round. Students can use it without the passcode.
   Facilitator    Timer, Pause / Resume, -1 / +1 / +5 min, Restart (tap twice),
                  messages to the wall (presets or type your own), and progress for each
                  step with its hints ("To wall" sends a hint up) and the answer (tap to reveal).

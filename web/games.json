@@ -18,6 +18,7 @@
     { "id": "cleared-for-upload", "title": "Cleared for Upload", "about": "Aerospace software quality escape room (apprenticeship KSBs K12, K15, S11).", "length": "30 minutes",
       "guides": "docs/games/cleared-for-upload" },
     { "id": "four-corners", "title": "Four Corners", "about": "Data analytics escape room in the Pour Decisions café, using the real data pack.", "length": "30 minutes",
-      "guides": "docs/games/four-corners" }
+      "guides": "docs/games/four-corners" },
+    { "id": "lockdown-hq", "title": "Lockdown: Head Office", "about": "Walk-round version of Lockdown: move round a whole office floor (click to walk, or the movement pad on the Surface) to stop a ransomware attack.", "length": "20 to 25 minutes" }
   ]
 }

@@ -58,6 +58,18 @@
   #panePad { flex-direction:column; padding:12px; gap:12px; }
   #pad { flex:1; border-radius:22px; background:radial-gradient(circle at 50% 40%, var(--pad1), var(--pad2)); border:2px solid var(--line); touch-action:none; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--dim); font-size:18px; position:relative; overflow:hidden; }
   #pad .ring { position:absolute; width:70px; height:70px; border-radius:50%; border:3px solid var(--accent); transform:translate(-50%,-50%); pointer-events:none; opacity:0; transition:opacity .2s; }
+  #padRow { flex:1; display:flex; gap:12px; min-height:0; }
+  #padRow #pad { flex:1; }
+  /* movement pad: only for games that can walk (about.caps.move) */
+  #moveBox { flex:0 0 250px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:12px; }
+  #moveBox .lbl { color:var(--dim); font-size:14px; text-align:center; }
+  #stick { width:200px; height:200px; border-radius:50%; position:relative; touch-action:none; background:radial-gradient(circle, var(--pad1), var(--pad2)); border:2px solid var(--line); flex:none; }
+  #stick::before { content:'▲'; position:absolute; top:8px; left:50%; transform:translateX(-50%); color:var(--dim); font-size:18px; }
+  #knob { position:absolute; width:84px; height:84px; left:58px; top:58px; border-radius:50%; background:var(--accent); opacity:.85; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.4); }
+  #turnRow { display:flex; gap:10px; width:100%; }
+  #turnRow button { flex:1; height:64px; font-size:17px; font-weight:700; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #turnRow button.held { background:var(--accent); color:var(--onaccent); }
+  @media (max-width:760px) { #padRow { flex-direction:column; } #moveBox { flex:none; } }
   #padBar { display:flex; gap:10px; align-items:center; }
   #padBar .click { flex:1; height:72px; font-size:22px; font-weight:700; background:var(--accent); color:var(--onaccent); }
   #padBar .spd { display:flex; align-items:center; gap:6px; color:var(--dim); }
@@ -142,7 +154,14 @@
 </header>
 <div id="stage" class="m-pad">
   <div class="pane" id="panePad">
-    <div id="pad"><div class="padDeco"></div><div data-s="padHint">Drag to move the pointer on the wall<br>Tap to click</div><div class="ring" id="ring"></div></div>
+    <div id="padRow">
+      <div id="pad"><div class="padDeco"></div><div data-s="padHint">Drag to move the pointer on the wall<br>Tap to click</div><div class="ring" id="ring"></div></div>
+      <div id="moveBox" class="hidden">
+        <div id="stick"><div id="knob"></div></div>
+        <div id="turnRow"><button id="turnL">⟲ Turn</button><button id="turnR">Turn ⟳</button></div>
+        <div class="lbl">Push the stick to walk (up is forward). Hold a turn button to turn round.</div>
+      </div>
+    </div>
     <div id="padBar">
       <button id="centreBtn" data-s="centre">Centre</button>
       <button class="click" id="clickBtn" data-s="click">Click</button>
@@ -323,6 +342,7 @@ function refresh() {
       $('views').appendChild(k);
     }
   }
+  $('moveBox').classList.toggle('hidden', !(live && about && about.caps && about.caps.move));
   if (!v.length) return;
   if (!mode || !v.some((x) => x[0] === mode)) {
     const saved = store.get('ir-mode-' + ((about && about.id) || (isDM ? 'hollow-crown' : 'x')));
@@ -362,6 +382,34 @@ padEl.addEventListener('pointerup', endPad); padEl.addEventListener('pointercanc
 setInterval(() => { if (acc[0] || acc[1]) { send({ cmd: 'pointer', dx: +acc[0].toFixed(5), dy: +acc[1].toFixed(5) }); acc = [0, 0]; } }, 16);
 $('clickBtn').onclick = () => send({ cmd: 'tap' });
 $('centreBtn').onclick = () => send({ cmd: 'pointerto', fx: 0.5, fy: 0.5 });
+
+// ---------------------------------------------------------------- movement pad (games with caps.move)
+// The stick sends {cmd:'move', x, y} (-1..1, y = forward) about 10 times a second while held, and
+// x = y = 0 when let go. The turn buttons send {cmd:'turn', d} while held, and d = 0 when let go.
+const stick = $('stick'), knob = $('knob');
+let stickId = null, mv = [0, 0], turnD = 0;
+function stickAt(e) {
+  const r = stick.getBoundingClientRect(), R = r.width / 2 - 20;
+  let x = (e.clientX - r.left - r.width / 2) / R, y = (e.clientY - r.top - r.height / 2) / R;
+  const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; }
+  mv = [+x.toFixed(2), +(-y).toFixed(2)];
+  knob.style.left = (r.width / 2 - 42 + x * R) + 'px'; knob.style.top = (r.height / 2 - 42 + y * R) + 'px';
+}
+stick.addEventListener('pointerdown', (e) => { if (stickId !== null) return; stickId = e.pointerId; stick.setPointerCapture(e.pointerId); stickAt(e); send({ cmd: 'move', x: mv[0], y: mv[1] }); });
+stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) stickAt(e); });
+const endStick = (e) => { if (e.pointerId !== stickId) return; stickId = null; mv = [0, 0]; knob.style.left = knob.style.top = ''; send({ cmd: 'move', x: 0, y: 0 }); };
+stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
+[['turnL', -1], ['turnR', 1]].forEach(([id, d]) => {
+  const b = $(id);
+  b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); turnD = d; b.classList.add('held'); send({ cmd: 'turn', d }); });
+  const up = () => { if (turnD !== d) return; turnD = 0; b.classList.remove('held'); send({ cmd: 'turn', d: 0 }); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+});
+setInterval(() => {
+  if (stickId !== null) send({ cmd: 'move', x: mv[0], y: mv[1] });
+  if (turnD) send({ cmd: 'turn', d: turnD });
+}, 100);
 
 // ---------------------------------------------------------------- facilitator
 let openSteps = new Set(), shown = new Set(), stepsKey = '', armed = null;

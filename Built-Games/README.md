@@ -21,6 +21,7 @@ Ready-to-run copies of every web game in this repo. Each `.html` file is a compl
 | [The Hollow Crown](hollow-crown.html) | D&D-style one-shot crypt heist run by a DM, with the Surface as the DM screen. 1 to 4 players. | about 1 hour | no desktop version; print: `Printables/hollow-crown-character-sheets.pdf` |
 | [Cleared for Upload](cleared-for-upload.html) | Aerospace software quality escape room (apprenticeship KSBs K12, K15, S11). | 30 minutes | tutor guide in `Tutor guides/` |
 | [Four Corners](four-corners.html) | Data analytics escape room in the Pour Decisions café, using the real data pack. | 30 minutes | tutor guide in `Tutor guides/` |
+| [Lockdown: Head Office](lockdown-hq.html) | Walk-round version of Lockdown: move round a whole office floor (click to walk, or the movement pad on the Surface) to stop a ransomware attack. | 20 to 25 minutes | – |
 
 ## Set up once: the launcher
 

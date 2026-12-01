@@ -486,6 +486,34 @@ def fourcorners():
 ICONS['four-corners'] = fourcorners
 
 
+# ---------------------------------------------------------------- LOCKDOWN HQ: a floor plan with a walked route to the locked server room
+def lockdownhq():
+    defs = radial('bg', '#3a0a10', '#0b0d10') + '''
+    <linearGradient id="lockb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a50"/><stop offset="1" stop-color="#a5161e"/></linearGradient>
+    <linearGradient id="shk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a9198"/><stop offset="0.5" stop-color="#e8ecef"/><stop offset="1" stop-color="#7a8188"/></linearGradient>'''
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    wall = 'fill="#16202a" stroke="#7fb6e6" stroke-opacity="0.75" stroke-width="8"'
+    # rooms as the building is laid out: office left, meeting and server right, reception at the bottom
+    rooms = [(110, 90, 430, 400), (540, 90, 374, 210), (540, 300, 187, 190), (300, 490, 614, 90), (390, 580, 250, 150)]
+    plan = ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" {wall}/>' for x, y, w, h in rooms)
+    plan += '<rect x="727" y="300" width="187" height="190" rx="10" fill="#3a0d12" stroke="#ff5050" stroke-opacity="0.9" stroke-width="8"/>'
+    gaps = ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#16202a"/>' for x, y, w, h in [(470, 482, 60, 16), (616, 482, 50, 16), (466, 572, 96, 16), (532, 190, 16, 50)])
+    desks = ''.join(f'<rect x="{x}" y="{y}" width="70" height="40" rx="6" fill="#7fb6e6" opacity="0.18"/>' for x, y in [(150, 150), (150, 250), (150, 350), (300, 180), (300, 300)])
+    board = '<rect x="880" y="140" width="14" height="110" rx="4" fill="#e8ecef" opacity="0.6"/>'
+    # the walked route: footsteps from reception up the corridor to the server room door
+    route = '<path d="M515 690 L515 535 L820 535 L820 500" fill="none" stroke="#ffc040" stroke-width="12" stroke-dasharray="4 26" stroke-linecap="round"/>'
+    steps = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="13" ry="19" fill="#ffc040" opacity="{o}" transform="rotate({r} {x} {y})"/>' for x, y, r, o in [(500, 700, 0, 0.5), (530, 650, 0, 0.65), (600, 545, 90, 0.8), (680, 525, 90, 0.9)])
+    lock = '''
+    <ellipse cx="820" cy="470" rx="80" ry="12" fill="#000" opacity="0.5" filter="url(#softer)"/>
+    <path d="M778 380 V350 a42 42 0 0 1 84 0 V380" fill="none" stroke="url(#shk)" stroke-width="18" stroke-linecap="round"/>
+    <rect x="752" y="372" width="136" height="96" rx="16" fill="url(#lockb)"/>
+    <circle cx="820" cy="410" r="14" fill="#2a0508"/><path d="M813 418 h14 l5 30 h-24 z" fill="#2a0508"/>
+    <rect x="752" y="372" width="136" height="96" rx="16" fill="#ff4040" opacity="0.35" filter="url(#soft)"/>'''
+    body = plan + gaps + desks + board + route + steps + lock
+    return tile(defs, bg, body, 'LOCKDOWN HQ', 'WALK-ROUND ESCAPE ROOM', title_fill='#ff4a4a', glow='#ff2020', tag_fill='#b8a0a4', title_size=130)
+ICONS['lockdown-hq'] = lockdownhq
+
+
 if __name__ == '__main__':
     for name, fn in ICONS.items():
         svg = fn()

@@ -3,6 +3,7 @@
 A small Windows program that runs on the Igloo PC and puts a **trackpad, facilitator screen and DM screen** for the Igloo games on a Surface, phone or tablet on the same network. No Cast Mouse needed.
 
 - **Trackpad:** drag to move the pointer on the wall, tap to click (moves are coalesced to one per frame, so heavy scenes don't lag).
+- **Movement pad:** a thumb stick and turn buttons beside the trackpad, for games where the players walk round (Lockdown: Head Office).
 - **Facilitator:** timer, pause, ±time, restart, messages to the wall, step progress with hints and blurred answers, game-specific actions.
 - **The Hollow Crown:** live DM panel, script view, follow-the-scene and combat stat pins.
 - **Skins:** each game gets its own themed console (`skin/`). Defuse, MAYDAY and Torchlight have full skins; others have colour themes.
@@ -31,6 +32,7 @@ Games include `game-connector/igloo-remote.js` and call `connectRemote(E, adapte
 | game → Surface | `{type:'about', id, title, caps:{trackpad, facilitator}, theme?}` |
 | game → Surface | `{type:'state', phase, timer:{left,total,label}, untimed, caps:{pause,time,restart}, steps:[{name,done,hints,answer}], info:[[k,v]], actions:[{id,label,confirm}], note}` (every second) |
 | Surface → game | `{type:'cmd', cmd:'pointer', dx, dy}` · `pointerto` · `tap` · `pause{on}` · `time{sec}` · `restart` · `say{text}` · `action{id}` · `about` |
+| Surface → game | Movement pad, for games that pass `move()` to `connectRemote` (`caps.move`): `{type:'cmd', cmd:'move', x, y}` (-1 to 1, y = forward) about 10 times a second while the stick is held and `x = y = 0` on release, and `{cmd:'turn', d}` (-1, 0 or 1) while a turn button is held. Students can use it without the facilitator passcode. |
 
 `phase` is one of `intro`, `playing`, `paused`, `won`, `lost`. The connector turns trackpad commands into ordinary pointer events and shows `say` messages as a banner at four points round the wall. Desktop builds only connect with `?remote=8800`; `?remote=0` turns it off.
 
