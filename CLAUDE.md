@@ -15,6 +15,7 @@ web/games.json               the list of web games (title, blurb, printables, gu
 web/scripts/package.mjs      fills Built-Games/ from the builds (`npm run package`)
 web/launcher/                the Igloo games launcher (Built-Games/index.html): a ring of every game in games.json;
                              one WebView in ICE runs every game
+                             (its Igloo Games logo is drawn in web/icons/make_icons.py: igloo_mark / LOGOS)
 web/icons/                   home-screen icon generator (SVG + PNG for every game)
 tools/igloo-remote/          Igloo Remote: Go relay for a Surface trackpad / facilitator screen, its web page, the
                              game connector (game-connector/igloo-remote.js) and the built Windows exe

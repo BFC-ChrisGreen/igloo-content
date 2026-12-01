@@ -43,6 +43,11 @@ for (const g of games) {
 if (!put('web/launcher/dist/index.html', '.')) warn.push('  -> build the launcher first (cd web && npm run build)');
 put('tools/igloo-remote/Igloo Remote.exe', 'Igloo Remote');
 put('tools/igloo-remote/USER-GUIDE.txt', 'Igloo Remote', 'README.txt');
+// the launcher's own icon and the Igloo Games logo
+for (const ext of ['svg', 'png']) {
+  put(`web/icons/out/launcher.${ext}`, 'Icons');
+  for (const n of ['igloo-games-logo', 'igloo-games-logo-dark', 'igloo-games-mark']) put(`web/icons/out/${n}.${ext}`, 'Logos');
+}
 put('docs/bfc-white.png', 'Logos');
 put('docs/bfc-colour.png', 'Logos');
 

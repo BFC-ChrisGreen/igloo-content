@@ -514,9 +514,80 @@ def lockdownhq():
 ICONS['lockdown-hq'] = lockdownhq
 
 
+
+# ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
+# A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber
+# as the chosen game, with a play button in the middle.
+RING = ['#22d3ee', '#1fb6f0', '#2a9bf2', '#3b82f6', '#4f73f0', '#6366f1', '#6f5df0', '#6366f1', '#4f73f0', '#3b82f6', '#2a9bf2', '#1fb6f0']
+
+
+def igloo_mark(cx, cy, R, uid='m'):
+    """The launcher mark centred on (cx, cy) with outer radius R. Returns (defs, body)."""
+    import math
+    defs = f"""<radialGradient id="{uid}core" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#16304f"/><stop offset="1" stop-color="#070d18"/></radialGradient>
+    <filter id="{uid}glow" filterUnits="userSpaceOnUse" x="{cx - R * 1.3:.0f}" y="{cy - R * 1.3:.0f}" width="{R * 2.6:.0f}" height="{R * 2.6:.0f}"><feGaussianBlur stdDeviation="{R * 0.045:.1f}"/></filter>"""
+    n, band, gap = 12, R * 0.19, 15
+    r = R - band / 2
+    segs, glow = [], ''
+    for i in range(n):
+        a0, a1 = math.radians(-90 + i * 360 / n + gap / 2), math.radians(-90 + (i + 1) * 360 / n - gap / 2)
+        x0, y0, x1, y1 = cx + r * math.cos(a0), cy + r * math.sin(a0), cx + r * math.cos(a1), cy + r * math.sin(a1)
+        d = f'M{x0:.1f} {y0:.1f} A{r:.1f} {r:.1f} 0 0 1 {x1:.1f} {y1:.1f}'
+        # the chosen game sits just right of the top, like the tile under the pointer
+        col = '#fbbf24' if i == 0 else RING[i]
+        if i == 0:
+            glow = f'<path d="{d}" stroke="#fbbf24" stroke-width="{band * 1.25:.1f}" stroke-linecap="round" fill="none" opacity="0.55" filter="url(#{uid}glow)"/>'
+        segs.append(f'<path d="{d}" stroke="{col}" stroke-width="{band:.1f}" stroke-linecap="round" fill="none"/>')
+    core = R * 0.66
+    t = R * 0.34  # play triangle, nudged right so it looks centred
+    px = cx + t * 0.12
+    tri = f'M{px - t * 0.5:.1f} {cy - t * 0.62:.1f} L{px + t * 0.62:.1f} {cy:.1f} L{px - t * 0.5:.1f} {cy + t * 0.62:.1f} Z'
+    body = (f'<circle cx="{cx}" cy="{cy}" r="{core:.1f}" fill="url(#{uid}core)"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{core:.1f}" fill="none" stroke="#5fb4ff" stroke-opacity="0.35" stroke-width="{R * 0.018:.1f}"/>'
+            + glow + ''.join(segs) +
+            f'<path d="{tri}" fill="#ffffff" stroke="#ffffff" stroke-width="{R * 0.07:.1f}" stroke-linejoin="round"/>')
+    return defs, body
+
+
+def launcher_icon():
+    defs = radial('bg', '#12305a', '#050a14', cy='36%')
+    d2, mark = igloo_mark(512, 395, 300)
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    stars = ''.join(f'<circle cx="{(k * 137) % S}" cy="{(k * 71) % 640}" r="{1.5 + k % 3}" fill="#bfe3ff" opacity="{0.15 + (k % 4) * 0.08}"/>' for k in range(40))
+    body = stars + '<ellipse cx="512" cy="430" rx="330" ry="320" fill="#000" opacity="0.45" filter="url(#soft)"/>' + mark
+    return tile(defs + d2, bg, body, 'IGLOO GAMES', 'EVERY GAME · ONE LAUNCHER', title_fill='#ffffff', glow='#3b82f6', tag_fill='#8fc4ff', title_size=140)
+ICONS['launcher'] = launcher_icon
+
+
+def igloo_logo(light_text=True):
+    """Horizontal lockup: the mark with IGLOO GAMES beside it, on a transparent background."""
+    W, H = 1400, 400
+    d, mark = igloo_mark(200, 200, 170, 'L')
+    fg, sub = ('#ffffff', '#7fc4ff') if light_text else ('#0b1a2e', '#2a6fc0')
+    word = BLACK.path('IGLOO', 200, 420, 232, anchor='start', ls=4)
+    # GAMES spaced out to exactly the width of IGLOO
+    iw = BLACK.width('IGLOO', 200, 4)
+    gls = (iw - SEMI.width('GAMES', 112)) / 4
+    games = SEMI.path('GAMES', 112, 424, 352, anchor='start', ls=gls)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="1000" height="{1000 * H // W}">'
+            f'<defs>{d}</defs>{mark}<path d="{word}" fill="{fg}"/><path d="{games}" fill="{sub}"/></svg>')
+
+
+def igloo_mark_svg():
+    """The mark on its own (square, transparent): favicons and small spaces."""
+    d, mark = igloo_mark(256, 256, 236, 'F')
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>{d}</defs>{mark}</svg>'
+
+
+LOGOS = {'igloo-games-logo': lambda: igloo_logo(True), 'igloo-games-logo-dark': lambda: igloo_logo(False), 'igloo-games-mark': igloo_mark_svg}
+
 if __name__ == '__main__':
     for name, fn in ICONS.items():
         svg = fn()
         with open(f'{OUT}/{name}.svg', 'w') as fh:
             fh.write(svg)
+        print('wrote', name)
+    for name, fn in LOGOS.items():
+        with open(f'{OUT}/{name}.svg', 'w') as fh:
+            fh.write(fn())
         print('wrote', name)

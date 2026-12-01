@@ -45,17 +45,23 @@ const R_WALL = 5.5, F = -1.6;
 }
 
 // ---------------------------------------------------------------- headings: front and behind, with the B&FC logo top left
+// the Igloo Games logo, drawn into the headings once it has loaded
+const iglooLogo = new Image();
+const headingRedraws = [];
+iglooLogo.onload = () => headingRedraws.forEach((f) => f());
+if (window.IGLOO_LOGO) iglooLogo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.IGLOO_LOGO);
 function heading(az, withLogo) {
-  const t = canvasTex(2400, 300);
+  const t = canvasTex(2400, 400);
   const draw = () => redraw(t, (x, w, h) => {
-    if (withLogo) drawLogo(x, 20, 30, 230);
-    T(x, 'IGLOO GAMES', w / 2, 120, 130, '#eaf4ff', 800, 'center');
-    fitT(x, 'Click a game to start it  ·  to come back, use "All games" in its facilitator menu', w / 2 + 60, 245, 1800, 46, '#a8c8e8', 600, 'center');
+    if (withLogo) drawLogo(x, 20, 40, 230);
+    if (iglooLogo.complete && iglooLogo.naturalWidth) { const lh = 280, lw = lh * iglooLogo.naturalWidth / iglooLogo.naturalHeight; x.drawImage(iglooLogo, w / 2 - lw / 2, 4, lw, lh); }
+    else T(x, 'IGLOO GAMES', w / 2, 120, 130, '#eaf4ff', 800, 'center');
+    fitT(x, 'Click a game to start it  ·  to come back, use "All games" in its facilitator menu', w / 2 + 60, 350, 1800, 46, '#a8c8e8', 600, 'center');
   });
-  draw(); onLogo(draw);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.5), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  draw(); onLogo(draw); headingRedraws.push(draw);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 4.0 * 400 / 2400), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
   const a = THREE.MathUtils.degToRad(az), r = 3.6;
-  m.position.set(Math.sin(a) * r, 1.05, -Math.cos(a) * r); m.lookAt(0, 1.05, 0); W.add(m);
+  m.position.set(Math.sin(a) * r, 1.12, -Math.cos(a) * r); m.lookAt(0, 1.12, 0); W.add(m);
 }
 heading(0, true); heading(180, false);
 
