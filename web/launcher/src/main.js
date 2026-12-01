@@ -122,7 +122,8 @@ const byId = Object.fromEntries(tiles.map((t) => [t.g.id, t]));
 let actx = null; // shared Web Audio context (the opening and the click sounds)
 const INTRO_Q = new URLSearchParams(location.search).get('intro');
 let seen = false; try { seen = sessionStorage.getItem('igloo-intro') === '1'; sessionStorage.setItem('igloo-intro', '1'); } catch (e) { /* no storage */ }
-const INTRO_SPEED = INTRO_Q === '0' ? Infinity : INTRO_Q === '1' ? 1 : seen ? 6 : 1;
+const FULL = 1.3; // the full opening plays 1.3x its timeline: about 4.8 s
+const INTRO_SPEED = INTRO_Q === '0' ? Infinity : INTRO_Q === '1' ? FULL : seen ? 6 : FULL;
 const INTRO_LEN = 6.2;
 const intro = { t: 0, done: INTRO_SPEED === Infinity };
 const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -160,10 +161,11 @@ function tone(f, at, dur, vol, type = 'sine') {
   } catch (e) { /* no audio */ }
 }
 function introSound() {
-  if (INTRO_SPEED !== 1) return;
-  [220, 330, 440, 554, 659].forEach((f, i) => tone(f, i * 0.22, 3.2 - i * 0.2, 0.06, 'triangle'));
-  [523, 659, 784, 1047].forEach((f, i) => tone(f, 1.6 + i * 0.09, 1.6, 0.08));
-  [...tiles].sort((a, b) => tileDelay(a) - tileDelay(b)).forEach((t, i) => tone(880 + i * 40, 2.5 + tileDelay(t) * 2.0, 0.5, 0.05));
+  if (INTRO_SPEED !== FULL) return;
+  const k = 1 / FULL; // keep the sounds on the faster timeline
+  [220, 330, 440, 554, 659].forEach((f, i) => tone(f, i * 0.22 * k, (3.2 - i * 0.2) * k, 0.06, 'triangle'));
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, (1.6 + i * 0.09) * k, 1.4, 0.08));
+  [...tiles].sort((a, b) => tileDelay(a) - tileDelay(b)).forEach((t, i) => tone(880 + i * 40, (2.5 + tileDelay(t) * 2.0) * k, 0.45, 0.05));
 }
 function introApply(t) {
   // line of light: 0.2 - 1.8 s

@@ -51,8 +51,33 @@
   #stage.m-pad #panePad, #stage.m-fac #paneFac, #stage.m-panel #panePanel, #stage.m-script #paneScript { display:flex; flex:1; }
   #stage.m-both #panePad { display:flex; flex:0 0 44%; } #stage.m-both #paneFac { display:flex; flex:1; border-left:1px solid var(--line); }
   #stage.m-split #panePanel { display:flex; flex:0 0 58%; } #stage.m-split #paneScript { display:flex; flex:1; }
-  #wait { position:fixed; inset:60px 0 0 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; color:var(--dim); padding:20px; z-index:2; background:var(--bg); }
-  #wait b { color:var(--text); font-size:24px; } #status { margin-top:12px; font-size:15px; color:var(--dim); }
+  /* start screen: a power button that wakes the Igloo when no game is running */
+  #wait { position:fixed; inset:60px 0 0 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; color:var(--dim); padding:20px; z-index:2; overflow:hidden;
+    background:radial-gradient(ellipse at 50% 46%, #12233d 0%, #0a1222 45%, #04070d 100%); }
+  #wait::before { content:''; position:absolute; inset:-20%; background:radial-gradient(circle at 50% 46%, rgba(76,160,255,.16), transparent 42%); animation:breathe 4.5s ease-in-out infinite; pointer-events:none; }
+  #wait .eyebrow { font-size:13px; letter-spacing:.42em; text-transform:uppercase; color:#7fb6e6; opacity:.85; }
+  #wait .headline { font-size:30px; font-weight:700; color:var(--text); letter-spacing:.02em; margin-bottom:18px; }
+  #power { position:relative; width:220px; height:220px; border-radius:50%; border:none; padding:0; cursor:pointer; background:radial-gradient(circle at 50% 38%, #1d3352, #0b1526 70%); box-shadow:0 0 0 2px #26406a inset, 0 18px 50px rgba(0,0,0,.6), 0 0 60px rgba(76,160,255,.25); transition:transform .15s, box-shadow .3s; -webkit-tap-highlight-color:transparent; }
+  #power:active { transform:scale(.96); }
+  #power svg.icon { width:96px; height:96px; filter:drop-shadow(0 0 10px rgba(120,190,255,.8)); transition:filter .3s; }
+  #power svg.ring { position:absolute; inset:-14px; width:248px; height:248px; transform:rotate(-90deg); pointer-events:none; }
+  #power .track { fill:none; stroke:#1b2c47; stroke-width:5; }
+  #power .prog { fill:none; stroke:#7fd0ff; stroke-width:5; stroke-linecap:round; stroke-dasharray:741; stroke-dashoffset:741; filter:drop-shadow(0 0 6px #7fd0ff); }
+  #power.idle .prog { stroke-dashoffset:690; animation:idleSpin 6s linear infinite; transform-origin:124px 124px; }
+  #power.busy .prog { animation:fill 7s cubic-bezier(.3,.6,.4,1) forwards; }
+  #power.busy, #power.ok { box-shadow:0 0 0 2px #4c9dff inset, 0 18px 50px rgba(0,0,0,.6), 0 0 110px rgba(76,170,255,.6); }
+  #power.busy svg.icon, #power.ok svg.icon { filter:drop-shadow(0 0 22px rgba(160,220,255,1)); }
+  #power.err { animation:shake .4s; box-shadow:0 0 0 2px #a8443e inset, 0 18px 50px rgba(0,0,0,.6), 0 0 60px rgba(229,83,75,.35); }
+  #power:disabled { cursor:default; }
+  #wait .hint { font-size:17px; color:#a8c4e2; margin-top:22px; min-height:24px; max-width:520px; }
+  #wait .sub { font-size:14px; color:var(--dim); max-width:460px; }
+  #status { position:absolute; bottom:16px; left:0; right:0; font-size:13px; color:#5d6c84; }
+  @keyframes breathe { 0%,100% { opacity:.55; transform:scale(1); } 50% { opacity:1; transform:scale(1.06); } }
+  @keyframes idleSpin { to { transform:rotate(360deg); } }
+  @keyframes fill { to { stroke-dashoffset:0; } }
+  @keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-10px); } 75% { transform:translateX(10px); } }
+  #wait.leaving { animation:fadeOut .6s forwards; }
+  @keyframes fadeOut { to { opacity:0; } }
 
   /* trackpad */
   #panePad { flex-direction:column; padding:12px; gap:12px; }
@@ -193,7 +218,17 @@
   <div class="pane" id="panePanel"><img id="panel" alt="DM panel" draggable="false"></div>
   <div class="pane" id="paneScript"><div id="chips"></div><div id="pin"></div><div id="script"><p style="color:#9a8e78">The script arrives from the game when it connects.</p></div></div>
 </div>
-<div id="wait"><b>Waiting for a game</b><div>Load a game on the Igloo, or open the games launcher from here. It will appear here by itself.</div><button class="primary" id="openLauncher" style="margin-top:14px;padding:14px 28px;font-size:19px">Open the games launcher</button><div id="iceMsg" style="max-width:520px"></div><div id="status"></div></div>
+<div id="wait">
+  <div class="eyebrow">Igloo Games</div>
+  <div class="headline">The Igloo is ready</div>
+  <button id="power" class="idle" aria-label="Start the Igloo games">
+    <svg class="ring" viewBox="0 0 248 248"><circle class="track" cx="124" cy="124" r="118"/><circle class="prog" cx="124" cy="124" r="118"/></svg>
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#bfe6ff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
+  </button>
+  <div class="hint" id="iceMsg">Tap to start the games</div>
+  <div class="sub">Or load a game on the Igloo. It appears here by itself.</div>
+  <div id="status"></div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -291,7 +326,7 @@ function connect() {
     if (m.type === 'unlocked') { elevated = true; store.set('ir-fac', facCode); $('codeBox').classList.add('hidden'); send({ cmd: 'dmhello' }); send({ cmd: 'about' }); mode = null; refresh(); return; }
     if (m.type === 'badcode') { facCode = ''; store.del('ir-fac'); codeEntry = ''; $('codeShow').textContent = ''; $('codeMsg').textContent = 'That passcode is not right.'; return; }
     if (m.type === 'locked') { elevated = false; isDM = false; S = null; mode = null; $('chip').classList.add('hidden'); $('beginBtn').classList.add('hidden'); refresh(); return; }
-    if (m.type === 'ice') { $('iceMsg').textContent = m.text; $('openLauncher').disabled = false; toast(m.ok ? 'Opening the launcher' : 'Couldn\'t open the launcher'); return; }
+    if (m.type === 'ice') { powerResult(m.ok, m.text); return; }
     if (m.type === 'gone') { about = null; S = null; isDM = false; lastHeard = 0; refresh(); return; }
     lastHeard = performance.now();
     if (m.type === 'about') { const first = !about || about.id !== m.id; about = m; if (first) { S = null; mode = null; } refresh(); }
@@ -312,7 +347,23 @@ setInterval(() => {
   $('status').innerHTML = ['Igloo Remote: ' + (ws && ws.readyState === 1 ? 'connected' : 'not connected'), 'Game: ' + (lastHeard ? 'connected' : 'not heard from yet')].concat(lastErr ? ['Error from the game: ' + esc(lastErr)] : []).join('<br>');
 }, 2000);
 
-$('openLauncher').onclick = () => { $('openLauncher').disabled = true; $('iceMsg').textContent = 'Asking the Igloo to open the games launcher...'; send({ cmd: 'openlauncher' }); setTimeout(() => { $('openLauncher').disabled = false; }, 8000); };
+// the power button: ring fills while the Igloo loads the launcher; the screen fades away when it links up
+const power = $('power');
+let powerT = null;
+function powerReset(text) { power.className = 'idle'; power.disabled = false; $('iceMsg').textContent = text || 'Tap to start the games'; }
+function powerResult(ok, text) {
+  clearTimeout(powerT);
+  if (ok) { power.className = 'ok busy'; $('iceMsg').textContent = text; powerT = setTimeout(() => powerReset('Still waiting for the launcher. Tap to try again.'), 20000); }
+  else { power.className = 'err'; power.disabled = false; $('iceMsg').textContent = text; setTimeout(() => { if (power.className === 'err') power.className = 'idle'; }, 600); }
+}
+power.onclick = () => {
+  if (power.disabled) return;
+  power.disabled = true; power.className = 'busy';
+  void power.offsetWidth; // restart the ring animation
+  $('iceMsg').textContent = 'Waking the Igloo…';
+  send({ cmd: 'openlauncher' });
+  powerT = setTimeout(() => powerReset('No answer from the Igloo PC. Tap to try again.'), 20000);
+};
 
 // ---------------------------------------------------------------- views
 function available() {
@@ -331,7 +382,10 @@ function setMode(m) {
 }
 function refresh() {
   const live = !!lastHeard && (about || isDM);
-  $('wait').classList.toggle('hidden', !!live);
+  if (live && !$('wait').classList.contains('hidden') && !$('wait').classList.contains('leaving')) {
+    $('wait').classList.add('leaving'); clearTimeout(powerT);
+    setTimeout(() => { $('wait').classList.add('hidden'); $('wait').classList.remove('leaving'); powerReset(); }, 600);
+  } else if (!live) { $('wait').classList.remove('hidden', 'leaving'); }
   $('title').textContent = about ? about.title : isDM ? 'The Hollow Crown' : 'Igloo Remote';
   applyTheme(live ? (about ? about.id : 'hollow-crown') : null, live && about ? about.theme : null);
   const v = available(), key = v.map((x) => x[0]).join(',') + (elevated ? '+' : '-');

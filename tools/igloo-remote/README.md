@@ -25,7 +25,7 @@ Surface / phone (browser) ───ws://IGLOO-PC:8800/ws?role=fac&pin=──┘
 
 ## Opening the launcher when nothing is running
 
-With no game connected, the Surface's waiting screen has **Open the games launcher**. It sends `{cmd:'openlauncher'}` (allowed with the room PIN alone). The relay (`ice.go`) connects to the Igloo Core Engine API over TCP (default `127.0.0.1:10000`), sends `apikey?value=<key>`, `sessionList/get` and then the load message (default `session/load?name={session}`), and prints everything ICE sends back in the console. All of it is set in `igloo-remote-ice.txt` next to the exe, created on first run and git-ignored because it holds the ICE key. The exact `session/load` arguments are not confirmed yet: check them on the Igloo PC and update the default in `ice.go` once known.
+With no game connected, the Surface shows a power button (the waiting screen). It sends `{cmd:'openlauncher'}` (allowed with the room PIN alone). The relay (`ice.go`) logs in to the Igloo Core Engine API with `apikey?value=<key>` and checks ICE answers `app/ping`. ICE's documentation doesn't say how messages end, so with `terminator=auto` it tries TCP 10000 with a newline, a null byte and CRLF, then UDP 10001, and uses the first that answers. It then sends `session/load?name={session}` (`session/load` also takes `id`, the session's UUID). Everything ICE replies is printed in the console. The settings are in `igloo-remote-ice.txt` next to the exe, created on first run and git-ignored because it holds the ICE key.
 
 ## Game protocol
 

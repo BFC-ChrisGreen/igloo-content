@@ -1,41 +1,43 @@
 package main
 
 // Opening the games launcher in Igloo Core Engine (ICE) when no game is running, so the Surface
-// can start a session from nothing. It uses the ICE API: a local TCP connection that takes
-// URI messages such as "apikey?value=x" and "session/load?...". The settings live in
-// igloo-remote-ice.txt next to this program, so they can be changed on the Igloo PC.
+// can start a session from nothing. It uses the ICE API: URI messages such as "apikey?value=x"
+// and "session/load?name=..." sent to ICE on this PC. ICE's documentation doesn't say how each
+// message must end, so by default this tries TCP with a newline, a null byte and CRLF, then UDP,
+// and uses the first way ICE answers "app/ping". The settings live in igloo-remote-ice.txt next
+// to this program and are read again on every button press.
 import (
-	"bufio"
 	"fmt"
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 const iceDefaults = `# Igloo Remote: opening the games launcher in Igloo Core Engine (ICE)
-# Used by the "Open the games launcher" button on the Surface when no game is running.
+# Used by the power button on the Surface when no game is running.
 # Lines starting with # are notes. Changes take effect the next time the button is pressed.
 
 # The ICE API key: the LAST TWO PARTS of the licence key shown in ICE under Config > Activate.
 # For XXXXXX-XXXXXX-XXXXXX-XXXXXX-09345D-0B7677 type 09345D-0B7677
 apikey=
 
-# The saved ICE session that holds the launcher WebView (its name or its id, see "load" below).
-session=Igloo games
+# The name of the saved ICE session that holds the launcher WebView.
+session=Launcher
 
-# Where ICE listens for API messages (TCP). ICE uses port 10000 for TCP by default.
+# Where ICE listens for API messages: TCP on this port, UDP on the next one (10000 and 10001).
 address=127.0.0.1:10000
 
 # The message that opens the session. {session} is replaced by the setting above.
-# If ICE doesn't load it, the black window shows ICE's replies, including its list of sessions,
-# so you can see whether it wants the session's name or its id and change this line, e.g.
-#   load=session/load?id={session}
+# To use the session's id (UUID, shown in ICE's Edit Session window) instead of its name:
+#   load=session/load?id=<the id>
 load=session/load?name={session}
 
-# How each message ends: newline, crlf, null or none.
-terminator=newline
+# How each message ends: auto (try them all), newline, crlf, null, or udp.
+terminator=auto
 `
 
 type iceConfig struct{ apikey, session, address, load, term string }
@@ -48,7 +50,7 @@ func loadICE() iceConfig {
 		os.WriteFile(p, []byte(strings.ReplaceAll(iceDefaults, "\n", "\r\n")), 0644)
 		b = []byte(iceDefaults)
 	}
-	c := iceConfig{session: "Igloo games", address: "127.0.0.1:10000", load: "session/load?name={session}", term: "newline"}
+	c := iceConfig{session: "Launcher", address: "127.0.0.1:10000", load: "session/load?name={session}", term: "auto"}
 	for _, line := range strings.Split(string(b), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -76,59 +78,125 @@ func loadICE() iceConfig {
 			c.term = strings.ToLower(v)
 		}
 	}
+	// the first version of this file said terminator=newline before ICE was tested: treat it as auto
+	if c.term == "" || c.term == "newline" {
+		c.term = "auto"
+	}
 	return c
 }
 
-// openLauncher sends the API key and the load message to ICE, logging everything ICE says back.
-func openLauncher() (bool, string) {
-	c := loadICE()
-	if c.apikey == "" {
-		logf("Open the games launcher: no ICE API key yet. Put it in igloo-remote-ice.txt.")
-		return false, "The ICE API key isn't set up yet. Ask the person who looks after the Igloo PC (igloo-remote-ice.txt)."
+// one way of talking to ICE
+type iceLink struct {
+	name string
+	conn net.Conn
+	end  string
+	mu   sync.Mutex
+	got  []string
+}
+
+func (l *iceLink) send(m string) error {
+	l.conn.SetWriteDeadline(time.Now().Add(2 * time.Second))
+	_, err := l.conn.Write([]byte(m + l.end))
+	return err
+}
+
+// read collects everything ICE says, split into messages, until the connection closes
+func (l *iceLink) read() {
+	buf := make([]byte, 8192)
+	for {
+		l.conn.SetReadDeadline(time.Now().Add(6 * time.Second))
+		n, err := l.conn.Read(buf)
+		if n > 0 {
+			for _, s := range strings.FieldsFunc(string(buf[:n]), func(r rune) bool { return r == '\n' || r == '\r' || r == 0 }) {
+				l.mu.Lock()
+				l.got = append(l.got, s)
+				l.mu.Unlock()
+				logf("  ICE replied (" + l.name + "): " + s)
+			}
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+func (l *iceLink) heard(sub string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, s := range l.got {
+		if sub == "" || strings.Contains(s, sub) {
+			return true
+		}
+	}
+	return false
+}
+
+func dialICE(c iceConfig, kind string) (*iceLink, error) {
+	if kind == "udp" {
+		host, port, err := net.SplitHostPort(c.address)
+		if err != nil {
+			return nil, err
+		}
+		p, _ := strconv.Atoi(port)
+		conn, err := net.Dial("udp", net.JoinHostPort(host, strconv.Itoa(p+1)))
+		if err != nil {
+			return nil, err
+		}
+		return &iceLink{name: "UDP " + strconv.Itoa(p+1), conn: conn}, nil
 	}
 	conn, err := net.DialTimeout("tcp", c.address, 3*time.Second)
 	if err != nil {
-		logf("Open the games launcher: can't reach ICE at", c.address, "-", err)
-		return false, "Couldn't reach Igloo Core Engine. Is it running?"
+		return nil, err
 	}
-	defer conn.Close()
-	end := map[string]string{"crlf": "\r\n", "null": "\x00", "none": ""}[c.term]
-	if c.term == "" || c.term == "newline" {
-		end = "\n"
+	end := map[string]string{"newline": "\n", "crlf": "\r\n", "null": "\x00"}[kind]
+	return &iceLink{name: "TCP, " + kind, conn: conn, end: end}, nil
+}
+
+// openLauncher logs in to ICE, checks it answers, then asks it to load the launcher session.
+func openLauncher() (bool, string) {
+	c := loadICE()
+	if c.apikey == "" {
+		logf("Power button: no ICE API key yet. Put it in igloo-remote-ice.txt.")
+		return false, "The ICE API key isn't set up yet (igloo-remote-ice.txt on the Igloo PC)."
 	}
-	// log ICE's replies (they show the session list, errors and so on)
-	go func() {
-		r := bufio.NewReader(conn)
-		buf := make([]byte, 4096)
-		for {
-			conn.SetReadDeadline(time.Now().Add(4 * time.Second))
-			n, err := r.Read(buf)
-			if n > 0 {
-				for _, l := range strings.FieldsFunc(string(buf[:n]), func(r rune) bool { return r == '\n' || r == '\r' || r == 0 }) {
-					logf("  ICE:", l)
-				}
-			}
-			if err != nil {
-				return
-			}
-		}
-	}()
-	send := func(m string) error {
-		conn.SetWriteDeadline(time.Now().Add(2 * time.Second))
-		_, err := conn.Write([]byte(m + end))
-		return err
+	kinds := []string{"newline", "null", "crlf", "udp"}
+	if c.term != "auto" {
+		kinds = []string{c.term}
 	}
 	load := strings.ReplaceAll(c.load, "{session}", c.session)
-	if err := send("apikey?value=" + c.apikey); err != nil {
-		return false, "Igloo Core Engine closed the connection."
+	var tcpErr error
+	for _, kind := range kinds {
+		l, err := dialICE(c, kind)
+		if err != nil {
+			tcpErr = err
+			logf("Power button: can't reach ICE ("+kind+"):", err)
+			continue
+		}
+		go l.read()
+		l.send("apikey?value=" + c.apikey)
+		time.Sleep(250 * time.Millisecond)
+		l.send("app/ping")
+		deadline := time.Now().Add(1500 * time.Millisecond)
+		for time.Now().Before(deadline) && !l.heard("") {
+			time.Sleep(50 * time.Millisecond)
+		}
+		if !l.heard("") {
+			logf("Power button: ICE didn't answer over " + l.name + ", trying the next way")
+			l.conn.Close()
+			continue
+		}
+		logf("Power button: ICE answered over " + l.name + ". Sending " + load)
+		if kind != "udp" && c.term == "auto" {
+			logf("  (to skip the tries next time, put terminator=" + kind + " in igloo-remote-ice.txt)")
+		}
+		l.send(load)
+		time.Sleep(2500 * time.Millisecond)
+		l.conn.Close()
+		return true, fmt.Sprintf("Opening \"%s\" on the Igloo…", c.session)
 	}
-	time.Sleep(300 * time.Millisecond)
-	send("sessionList/get")
-	time.Sleep(500 * time.Millisecond)
-	logf("Open the games launcher: sending", load)
-	if err := send(load); err != nil {
-		return false, "Igloo Core Engine closed the connection."
+	if tcpErr != nil && len(kinds) > 0 {
+		return false, "Couldn't reach Igloo Core Engine. Is it running?"
 	}
-	time.Sleep(1500 * time.Millisecond)
-	return true, fmt.Sprintf("Asked the Igloo to open \"%s\". The games should appear in a few seconds.", c.session)
+	logf("Power button: ICE never answered. Check the API key in igloo-remote-ice.txt (the last two parts of the licence key) and that ICE is running.")
+	return false, "Igloo Core Engine didn't answer. Check the API key on the Igloo PC."
 }
