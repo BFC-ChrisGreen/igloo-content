@@ -152,11 +152,13 @@ export function createEngine(opts = {}) {
   if (!DESKTOP) composer.addPass(new RenderPass(projScene, projCam));
   if (CFG.bloom > 0) composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  if (DESKTOP) composer.addPass(new ShaderPass({
+  let deskPass = null;
+  if (DESKTOP) composer.addPass(deskPass = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, fade: projMat.uniforms.fade, flash: projMat.uniforms.flash, flashCol: projMat.uniforms.flashCol },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: 'uniform sampler2D tDiffuse; uniform float fade, flash; uniform vec3 flashCol; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(c.rgb * fade + flashCol * flash, 1.); }',
   }));
+  if (deskPass) { for (const k of ['fade', 'flash', 'flashCol']) deskPass.uniforms[k] = projMat.uniforms[k]; } // share, don't copy
   // alpha mode: alpha = brightest channel (black is see-through, light stays, like a screen blend), up to solid
   const solid = { value: 1 };
   if (ALPHA && !PREVIEW) {

@@ -18,8 +18,13 @@ import (
 )
 
 const iceDefaults = `# Igloo Remote: opening the games launcher in Igloo Core Engine (ICE)
-# Used by the power button on the Surface when no game is running.
+# Only needed if your ICE licence includes the API. Without it, keep the launcher open (load the
+# Launcher session when ICE starts, e.g. with &standby=1 in its address): the Surface's power
+# button then wakes it from standby, and Standby on the wall or Surface powers it down.
 # Lines starting with # are notes. Changes take effect the next time the button is pressed.
+
+# on = use the ICE API (needs a licence with the API). off = don't.
+api=off
 
 # The ICE API key: the LAST TWO PARTS of the licence key shown in ICE under Config > Activate.
 # For XXXXXX-XXXXXX-XXXXXX-XXXXXX-09345D-0B7677 type 09345D-0B7677
@@ -44,7 +49,10 @@ close=session/clear
 terminator=auto
 `
 
-type iceConfig struct{ apikey, session, address, load, close, term string }
+type iceConfig struct {
+	apikey, session, address, load, close, term string
+	api                                         bool
+}
 
 func loadICE() iceConfig {
 	exe, _ := os.Executable()
@@ -84,6 +92,8 @@ func loadICE() iceConfig {
 			}
 		case "terminator":
 			c.term = strings.ToLower(v)
+		case "api":
+			c.api = strings.EqualFold(v, "on") || v == "1" || strings.EqualFold(v, "yes")
 		}
 	}
 	// the first version of this file said terminator=newline before ICE was tested: treat it as auto

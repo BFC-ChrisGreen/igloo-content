@@ -16,21 +16,17 @@ Surface (or a phone on the same Wi-Fi). The page changes to suit whichever game 
   Trackpad + facilitator   Both side by side (the default).
   The Hollow Crown         DM panel, Script, and Panel + script, plus the Trackpad.
 
-OPENING THE GAMES WHEN NOTHING IS RUNNING
-  If no game is loaded, the Surface shows a power button. Tapping it asks Igloo Core Engine to
-  load the saved session with the launcher in it. Set it up once:
-  1. In ICE, save the session that has the launcher WebView (e.g. call it "Launcher").
-  2. Open igloo-remote-ice.txt next to Igloo Remote.exe (it appears after the first run).
-  3. apikey= the LAST TWO PARTS of the licence key from ICE > Config > Activate,
-     e.g. 09345D-0B7677. session= the name of the saved session.
-  4. Tap the power button. The black window says how it reached ICE ("ICE answered over ...")
-     and shows everything ICE replied. If it says ICE never answered, the key is wrong or ICE
-     isn't running. If ICE answered but the session didn't open, use the session's id instead
-     of its name: load=session/load?id=<id from ICE's Edit Session window>.
-  Keep this file off GitHub: it holds the ICE key. Changes work from the next tap.
-  Closing: the launcher has a Close button by the logo (click it twice), and the Surface's
-  facilitator screen has "Close the games". Both ask ICE to clear the session (close= in the
-  same file, session/clear by default), which goes back to the Igloo home screen.
+STANDBY AND THE POWER BUTTON
+  Keep the launcher open on the Igloo (load the Launcher session when ICE starts) and power the
+  games off and on with standby, instead of opening and closing sessions:
+  - Standby: the Standby button by the logo on the wall (click it twice), or Standby on the
+    Surface's facilitator screen. The room fades to dark (see-through with &alpha=1).
+  - Power on: the Surface shows a power button while the games are on standby. Tap it and the
+    launcher comes back with its opening animation.
+  - Add &standby=1 to the launcher's address in ICE to start in standby.
+  If the launcher isn't open at all, the power button says so: load the Launcher session in
+  Igloo Control Panel. (If your ICE licence includes the API, igloo-remote-ice.txt can let the
+  power button load the session itself: set api=on and the key. It is off by default.)
 
 FACILITATOR PASSCODE
   Anyone with the room PIN gets the trackpad only. The facilitator and DM screens need

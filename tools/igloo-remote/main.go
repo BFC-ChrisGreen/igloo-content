@@ -138,7 +138,7 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 				}
 				mu.Unlock()
 			}
-			if head.Type == "closeice" { // the launcher's Close button: back to the Igloo home screen
+			if head.Type == "closeice" && loadICE().api { // (ICE API only) clear the session: back to the Igloo home screen
 				logf("The launcher asked to close")
 				go func() {
 					ok, text := closeLauncher()
@@ -217,10 +217,22 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 		}
 		if cm.Cmd == "openlauncher" {
 			mu.Lock()
-			running := len(games) > 0
+			list := make([]*Conn, 0, len(games))
+			for g := range games {
+				list = append(list, g)
+			}
 			mu.Unlock()
-			if running {
-				c.Send(`{"type":"ice","ok":true,"text":"A game is already running on the Igloo."}`)
+			if len(list) > 0 { // the launcher is open (on standby): wake it
+				logf("Surface pressed the power button: waking the launcher")
+				for _, g := range list {
+					g.Send(`{"type":"cmd","cmd":"wake"}`)
+				}
+				c.Send(`{"type":"ice","ok":true,"text":"Starting the games…"}`)
+				continue
+			}
+			if !loadICE().api {
+				logf("Surface pressed the power button, but the launcher isn't open on the Igloo")
+				c.Send(`{"type":"ice","ok":false,"text":"The games launcher isn't open on the Igloo. Load the Launcher session in Igloo Control Panel."}`)
 				continue
 			}
 			logf("Surface asked to open the games launcher")
@@ -291,7 +303,7 @@ func main() {
 	flag.Parse()
 	pin = loadPin()
 	facCode = loadCode()
-	iceReady := loadICE().apikey != ""
+	iceReady := loadICE().api
 	skinSub, _ := fs.Sub(skinFS, "skin")
 	http.Handle("/skin/", http.StripPrefix("/skin/", cacheFor(http.FileServer(http.FS(skinSub)))))
 	http.HandleFunc("/ws", handleWS)
@@ -325,9 +337,7 @@ func main() {
 	fmt.Println("Facilitator screens need the facilitator passcode (set in igloo-remote-facilitator-code.txt).")
 	fmt.Println("Tip: you can minimise this window. Clicking inside it no longer pauses it.")
 	if iceReady {
-		fmt.Println("The Surface can open the games launcher when nothing is running (igloo-remote-ice.txt).")
-	} else {
-		fmt.Println("To let the Surface open the games launcher when nothing is running, put the ICE API key in igloo-remote-ice.txt.")
+		fmt.Println("ICE API is on (igloo-remote-ice.txt): the Surface can load the Launcher session when nothing is open.")
 	}
 	fmt.Println()
 	if err := http.ListenAndServe(fmt.Sprintf(":%d", *port), nil); err != nil {

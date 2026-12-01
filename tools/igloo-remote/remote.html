@@ -220,13 +220,13 @@
 </div>
 <div id="wait">
   <div class="eyebrow">Igloo Games</div>
-  <div class="headline">The Igloo is ready</div>
+  <div class="headline" id="waitHead">The Igloo is ready</div>
   <button id="power" class="idle" aria-label="Start the Igloo games">
     <svg class="ring" viewBox="0 0 248 248"><circle class="track" cx="124" cy="124" r="118"/><circle class="prog" cx="124" cy="124" r="118"/></svg>
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#bfe6ff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
   </button>
   <div class="hint" id="iceMsg">Tap to start the games</div>
-  <div class="sub">Or load a game on the Igloo. It appears here by itself.</div>
+  <div class="sub">Or load a game or the Launcher session on the Igloo. It appears here by itself.</div>
   <div id="status"></div>
 </div>
 <div id="toast"></div>
@@ -382,10 +382,12 @@ function setMode(m) {
 }
 function refresh() {
   const live = !!lastHeard && (about || isDM);
-  if (live && !$('wait').classList.contains('hidden') && !$('wait').classList.contains('leaving')) {
+  const standby = !!(about && about.standby); // the launcher is powered down: show the power button
+  $('waitHead').textContent = standby ? 'The games are on standby' : 'The Igloo is ready';
+  if (live && !standby && !$('wait').classList.contains('hidden') && !$('wait').classList.contains('leaving')) {
     $('wait').classList.add('leaving'); clearTimeout(powerT);
     setTimeout(() => { $('wait').classList.add('hidden'); $('wait').classList.remove('leaving'); powerReset(); }, 600);
-  } else if (!live) { $('wait').classList.remove('hidden', 'leaving'); }
+  } else if (!live || standby) { $('wait').classList.remove('hidden', 'leaving'); }
   $('title').textContent = about ? about.title : isDM ? 'The Hollow Crown' : 'Igloo Remote';
   applyTheme(live ? (about ? about.id : 'hollow-crown') : null, live && about ? about.theme : null);
   const v = available(), key = v.map((x) => x[0]).join(',') + (elevated ? '+' : '-');

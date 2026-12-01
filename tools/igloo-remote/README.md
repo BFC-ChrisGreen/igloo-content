@@ -23,9 +23,11 @@ Surface / phone (browser) ───ws://IGLOO-PC:8800/ws?role=fac&pin=──┘
 - The relay forwards Surface commands to every connected game and game messages to every Surface, and remembers the last `about`/`state` for late joiners.
 - Pure Go standard library (own RFC 6455 WebSocket in `ws.go`). Windows QuickEdit is disabled at start-up so clicking the console can't freeze it.
 
-## Opening the launcher when nothing is running
+## Standby and the power button
 
-With no game connected, the Surface shows a power button (the waiting screen). It sends `{cmd:'openlauncher'}` (allowed with the room PIN alone). The relay (`ice.go`) logs in to the Igloo Core Engine API with `apikey?value=<key>` and checks ICE answers `app/ping`. ICE's documentation doesn't say how messages end, so with `terminator=auto` it tries TCP 10000 with a newline, a null byte and CRLF, then UDP 10001, and uses the first that answers. It then sends `session/load?name={session}` (`session/load` also takes `id`, the session's UUID). Everything ICE replies is printed in the console. To close it again, the launcher's Close button (click twice) or its "Close the games" action on the Surface sends `{type:'closeice'}` from the launcher; the relay sends the `close=` message (default `session/clear`) the same way and answers the launcher with `{type:'iceclose', ok, text}`. The settings are in `igloo-remote-ice.txt` next to the exe, created on first run and git-ignored because it holds the ICE key.
+The launcher stays open in the WebView and powers down to **standby** instead of closing (the Standby button by the logo, click twice, or the `__standby` action on the Surface). On standby it sends `about` with `standby: true`, so every Surface shows the power button. Tapping it sends `{cmd:'openlauncher'}` (allowed with the room PIN alone); with a game page connected the relay forwards `{type:'cmd', cmd:'wake'}` to it, and the launcher plays its opening again. `?standby=1` starts the launcher in standby.
+
+Optional, off by default (`api=off` in `igloo-remote-ice.txt`, git-ignored): if the ICE licence includes the API, `ice.go` can load the Launcher session when nothing is open, logging in with `apikey?value=<key>`, checking `app/ping` and trying TCP 10000 with a newline, null or CRLF and then UDP 10001, then sending `session/load?name={session}`.
 
 ## Game protocol
 

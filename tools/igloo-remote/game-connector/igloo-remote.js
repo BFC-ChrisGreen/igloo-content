@@ -13,14 +13,14 @@ import { fromLauncher, goHome } from './allgames.js';
 export function connectRemote(E, A) {
   const q = new URLSearchParams(location.search);
   const rp = q.get('remote');
-  if (rp === '0' || (DESKTOP && !rp)) return { banner: () => {} };
+  if (rp === '0' || (DESKTOP && !rp)) return { banner: () => {}, send: () => {}, say: () => {}, about: () => {}, linked: () => false };
   const port = /^\d+$/.test(rp || '') ? rp : '8800';
   const banner = makeBanner(E);
   let ws = null, open = false, tries = 0;
 
   const pad = makeTrackpad();
 
-  function about() { say({ type: 'about', id: A.id, title: A.title, caps: { trackpad: true, facilitator: !!A.state, move: !!A.move } }); }
+  function about() { say({ type: 'about', id: A.id, title: A.title, ...(A.aboutExtra ? A.aboutExtra() : {}), caps: { trackpad: true, facilitator: !!A.state, move: !!A.move } }); }
   function say(o) { try { if (open && ws.readyState === 1) ws.send(JSON.stringify(o)); } catch (e) { /* ignore */ } }
   function connect() {
     try { ws = new WebSocket(`ws://127.0.0.1:${port}/ws?role=game`); } catch (e) { retry(); return; }
@@ -54,7 +54,7 @@ export function connectRemote(E, A) {
   setInterval(sendState, 1000);
   setInterval(() => { if (open) about(); }, 10000);
   connect();
-  return { banner, send: sendState, say, linked: () => open && ws && ws.readyState === 1 };
+  return { banner, send: sendState, say, about, linked: () => open && ws && ws.readyState === 1 };
 }
 
 // Trackpad: a pointer moved from the Surface, sent to the page as ordinary pointer events.

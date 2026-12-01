@@ -212,11 +212,13 @@ function finishIntro() {
 }
 if (intro.done) { intro.done = false; finishIntro(); } else { introApply(0); introSound(); }
 
-// ---------------------------------------------------------------- Close: back to the Igloo home screen
-// A button by the logo at the front. Click twice: Igloo Remote asks Igloo Core Engine to clear the
-// session. It only shows while Igloo Remote is linked (it can't close anything without it).
+// ---------------------------------------------------------------- Standby: power the games off and on again
+// The Standby button by the logo (click twice), or "Standby" on the Surface, fades the room to dark
+// (see-through with ?alpha=1). The page stays open and linked to Igloo Remote, so the Surface shows
+// a power button that wakes it with the opening animation. ?standby=1 starts in standby.
+// (Igloo Core Engine's API isn't licensed here, so this replaces opening and closing ICE sessions.)
 const closeT = canvasTex(640, 200);
-const closeBtn = { armed: 0, busy: false, hover: 0, msg: '' };
+const closeBtn = { armed: 0, hover: 0 };
 function drawClose() {
   redraw(closeT, (x, w, h) => {
     const armed = performance.now() < closeBtn.armed, hv = closeBtn.hover > 0.5;
@@ -224,19 +226,33 @@ function drawClose() {
     x.strokeStyle = armed ? '#ffd0cc' : '#cfe8ff'; x.lineWidth = 12; x.lineCap = 'round';
     x.beginPath(); x.arc(100, h / 2, 40, -Math.PI / 2 + 0.75, Math.PI * 1.5 - 0.75); x.stroke();
     x.beginPath(); x.moveTo(100, h / 2 - 52); x.lineTo(100, h / 2 - 6); x.stroke();
-    fitT(x, closeBtn.busy ? 'Closing…' : armed ? 'Click again to close' : 'Close', 175, h / 2 + 3, w - 210, 64, '#ffffff', 800, 'left');
+    fitT(x, armed ? 'Click again for standby' : 'Standby', 175, h / 2 + 3, w - 210, 64, '#ffffff', 800, 'left');
   });
 }
 drawClose();
 const closeMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.194), new THREE.MeshBasicMaterial({ map: closeT, transparent: true, depthWrite: false, color: new THREE.Color(0.93, 0.93, 0.93) }));
 { const a = THREE.MathUtils.degToRad(27), r = 3.5; closeMesh.position.set(Math.sin(a) * r, 0.98, -Math.cos(a) * r); closeMesh.lookAt(0, 0.98, 0); }
 closeMesh.renderOrder = 5; closeMesh.visible = false; closeMesh.userData.id = '__close'; W.add(closeMesh);
-let remote = null; // set once the Igloo Remote connection exists (below)
+let remote = null; // the Igloo Remote connection (below)
+const sb = { on: false, k: 1 }; // k: 1 = room showing, 0 = dark
 function closeClick() {
-  if (closeBtn.busy || !remote || !remote.linked()) return;
-  if (performance.now() < closeBtn.armed) { closeBtn.busy = true; closeBtn.armed = 0; blip(990, 440); remote.say({ type: 'closeice' }); setTimeout(() => { closeBtn.busy = false; drawClose(); }, 8000); }
+  if (sb.on) return;
+  if (performance.now() < closeBtn.armed) { closeBtn.armed = 0; goStandby(); }
   else { closeBtn.armed = performance.now() + 3000; blip(880, 660); setTimeout(drawClose, 3050); }
   drawClose();
+}
+function goStandby() {
+  if (sb.on) return;
+  finishIntro(); sb.on = true; closeBtn.armed = 0; drawClose(); hoverId = null;
+  blip(660, 220);
+  remote && remote.about(); // the Surface switches to its power button
+}
+function wake() {
+  if (!sb.on) return;
+  sb.on = false; sb.k = 1; E.projMat.uniforms.fade.value = 1;
+  // the opening again, from the top
+  intro.done = false; intro.t = 0; introApply(0); introSound();
+  remote && remote.about();
 }
 
 // ---------------------------------------------------------------- picking
@@ -259,15 +275,16 @@ function launch(id) {
   setTimeout(() => goGame(id), 450);
 }
 function onMove(cx, cy) {
-  const dir = E.pointerDir(cx, cy), id = leaving || !intro.done ? null : pick(dir);
+  const dir = E.pointerDir(cx, cy), id = leaving || !intro.done || sb.on ? null : pick(dir);
   if (id !== hoverId) { hoverId = id; if (id) blip(1200, 1250); }
-  ui.pointer(dir, id === '__close' ? 'Close the games (back to the Igloo home screen)' : id ? byId[id].g.title : null);
+  ui.pointer(sb.on ? null : dir, id === '__close' ? 'Standby (power the games off)' : id ? byId[id].g.title : null);
 }
 let downAt = null;
 addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
 addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
 addEventListener('pointerup', (e) => {
   if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 8) {
+    if (sb.on) { wake(); downAt = null; return; } // a click on the dark room powers it up again
     if (!intro.done) { finishIntro(); downAt = null; return; } // a click skips the opening
     const id = pick(E.pointerDir(e.clientX, e.clientY)); if (id === '__close') closeClick(); else if (id) launch(id);
   }
@@ -292,7 +309,14 @@ function frame(now) {
     const s = 1 + 0.05 * t.hover; t.grp.scale.set(s, s, s); t.grp.position.y = TY + (t.introY || 0);
     t.glow.material.opacity = 0.75 * t.hover;
   }
-  closeMesh.visible = intro.done && !!remote && remote.linked();
+  // standby: fade the whole room down to dark (see-through with ?alpha=1), or back up
+  if (sb.on || sb.k < 1) {
+    sb.k += ((sb.on ? 0 : 1) - sb.k) * Math.min(1, dt * 3);
+    if (!sb.on && sb.k > 0.995) sb.k = 1;
+    E.projMat.uniforms.fade.value = sb.k;
+    if (ALPHA) E.setSolid(Math.min(sb.k, 1));
+  }
+  closeMesh.visible = intro.done && !sb.on && !!remote && remote.linked();
   { const on = hoverId === '__close' ? 1 : 0, was = closeBtn.hover > 0.5; closeBtn.hover += (on - closeBtn.hover) * Math.min(1, dt * 10); if ((closeBtn.hover > 0.5) !== was) drawClose(); }
   ui.update(dt);
   if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${GAMES.length} games · drag to look, click a game to start it · F1 help`;
@@ -304,18 +328,23 @@ requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- Igloo Remote: the Surface can start a game too
 remote = connectRemote(E, { id: 'launcher', title: 'Igloo games', chime: () => blip(880, 990),
-  state() { return { phase: 'intro', note: 'Pick a game', actions: [...GAMES.map((g) => ({ id: g.id, label: g.title })), { id: '__closeice', label: '⏻ Close the games (back to the Igloo home screen)', confirm: true }] }; },
-  cmd(m) {
-    if (m.cmd === 'action' && m.id === '__closeice') { closeBtn.busy = true; drawClose(); remote.say({ type: 'closeice' }); setTimeout(() => { closeBtn.busy = false; drawClose(); }, 8000); }
-    else if (m.cmd === 'action' && byId[m.id]) launch(m.id);
+  aboutExtra: () => ({ standby: sb.on }),
+  state() {
+    if (sb.on) return { phase: 'paused', note: 'On standby: tap the power button to start', actions: [{ id: '__wake', label: '⏻ Power on' }] };
+    return { phase: 'intro', note: 'Pick a game', actions: [...GAMES.map((g) => ({ id: g.id, label: g.title })), { id: '__standby', label: '⏻ Standby (power the games off)', confirm: true }] };
   },
-  onIce(m) { closeBtn.busy = false; drawClose(); if (!m.ok) remote.banner && remote.banner(m.text || "Couldn't close the launcher"); },
+  cmd(m) {
+    if (m.cmd === 'wake' || (m.cmd === 'action' && m.id === '__wake')) wake();
+    else if (m.cmd === 'action' && m.id === '__standby') goStandby();
+    else if (m.cmd === 'action' && byId[m.id] && !sb.on) launch(m.id);
+  },
 });
+if (new URLSearchParams(location.search).get('standby') === '1') { finishIntro(); sb.on = true; sb.k = 0; E.projMat.uniforms.fade.value = 0; if (ALPHA) E.setSolid(0); remote.about(); }
 
 // test hooks
 window.__ln = {
   E, GAMES, tiles,
   clientOf(id) { const t = byId[id]; return E.dirToClient(new THREE.Vector3().setFromMatrixPosition(t.grp.matrixWorld)); },
-  launch, intro, finishIntro, closeMesh, closeClick, get remote() { return remote; },
+  launch, intro, finishIntro, closeMesh, closeClick, goStandby, wake, sb, get remote() { return remote; },
   clientOfClose() { return E.dirToClient(closeMesh.position.clone()); },
 };
