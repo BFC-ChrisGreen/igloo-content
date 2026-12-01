@@ -7,6 +7,7 @@ Games and teaching experiences for the B&FC Igloo (360° screen + floor, Igloo C
 The launcher with every game is published at **[https://bfc-chrisgreen.github.io/igloo-content/](https://bfc-chrisgreen.github.io/igloo-content/)** (it updates by itself a couple of minutes after anything is pushed to `master`).
 
 - **In the Igloo:** set the ICE WebView to `https://bfc-chrisgreen.github.io/igloo-content/?mode=igloo&cube=2048&remote=8800`, resolution 7680 x 3840, True Perspective. Run `Igloo Remote.exe` on the Igloo PC for the Surface trackpad and movement pad.
+- **Update Igloo Remote:** close it, download the latest [Igloo Remote.exe](https://bfc-chrisgreen.github.io/igloo-content/Built-Games/Igloo%20Remote/Igloo%20Remote.exe) over the old one, and start it again. The PIN, passcode and ICE settings are kept (they live in text files next to it).
 - **On a PC or laptop:** the desktop versions are in [https://bfc-chrisgreen.github.io/igloo-content/Built-Games/Desktop%20versions/](https://bfc-chrisgreen.github.io/igloo-content/Built-Games/Desktop%20versions/), for example [Lockdown: Head Office](https://bfc-chrisgreen.github.io/igloo-content/Built-Games/Desktop%20versions/lockdown-hq-desktop.html).
 
 | Folder | What's in it |
