@@ -163,19 +163,20 @@ function tone(f, at, dur, vol, type = 'sine') {
 function introSound() {
   if (INTRO_SPEED !== FULL) return;
   const k = 1 / FULL; // keep the sounds on the faster timeline
-  [220, 330, 440, 554, 659].forEach((f, i) => tone(f, i * 0.22 * k, (3.2 - i * 0.2) * k, 0.06, 'triangle'));
-  [523, 659, 784, 1047].forEach((f, i) => tone(f, (1.6 + i * 0.09) * k, 1.4, 0.08));
-  [...tiles].sort((a, b) => tileDelay(a) - tileDelay(b)).forEach((t, i) => tone(880 + i * 40, (2.5 + tileDelay(t) * 2.0) * k, 0.45, 0.05));
+  [220, 330, 440, 554, 659].forEach((f, i) => tone(f, (0.5 + i * 0.22) * k, (3.2 - i * 0.2) * k, 0.06, 'triangle'));
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, (2.0 + i * 0.09) * k, 1.4, 0.08));
+  [...tiles].sort((a, b) => tileDelay(a) - tileDelay(b)).forEach((t, i) => tone(880 + i * 40, (2.8 + tileDelay(t) * 1.9) * k, 0.45, 0.05));
 }
 function introApply(t) {
-  // line of light: 0.2 - 1.8 s
-  const k = span(t, 0.2, 1.8), n = Math.round(ARC_SEG * k) * 6;
+  // order: the room darkens first, then the line of light, then the logo and text, then the tiles
+  // line of light: 0.7 - 2.2 s
+  const k = span(t, 0.7, 2.2), n = Math.round(ARC_SEG * k) * 6;
   arcs.forEach((a) => { a.geometry.setDrawRange(0, n); });
   const ha = Math.PI * k;
   heads.forEach((h, i) => { const s = i ? -1 : 1; h.position.set(s * Math.sin(ha) * ARC_R, arcY, -Math.cos(ha) * ARC_R); h.visible = k > 0 && k < 1; });
   arcMat.opacity = 1 - span(t, 4.4, 6.0);
-  // sparks: 1.0 - 4.6 s
-  const sp = span(t, 1.0, 1.6) * (1 - span(t, 3.6, 4.8));
+  // sparks: 1.2 - 4.8 s
+  const sp = span(t, 1.2, 1.8) * (1 - span(t, 3.8, 5.0));
   sparkMat.opacity = sp; sparks.visible = sp > 0.01;
   for (let i = 0; i < SPARKS; i++) {
     const a = sparkSeed[i * 2], r = sparkSeed[i * 2 + 1], life = ((t * 0.35 + r) % 1);
@@ -183,20 +184,20 @@ function introApply(t) {
     sparkPos[i * 3] = Math.sin(a) * rad; sparkPos[i * 3 + 1] = F + 0.3 + life * 4.2; sparkPos[i * 3 + 2] = -Math.cos(a) * rad;
   }
   sparkGeo.attributes.position.needsUpdate = true;
-  // logo: 1.4 - 2.6 s, with a flash
-  const lg = span(t, 1.4, 2.6);
+  // logo and its text: 1.9 - 2.9 s, with a flash (only once the room is dark)
+  const lg = span(t, 1.9, 2.9);
   headings.forEach((h) => { h.material.opacity = lg; h.scale.setScalar(0.8 + 0.2 * lg); });
-  const fl = span(t, 1.4, 1.9) * (1 - span(t, 1.9, 3.0));
+  const fl = span(t, 1.9, 2.4) * (1 - span(t, 2.4, 3.4));
   flashes.forEach((f) => { f.material.opacity = fl; f.visible = fl > 0.01; });
   // tiles: 2.4 - 4.8 s
   for (const tl of tiles) {
-    const d = 2.4 + tileDelay(tl) * 2.0, p = span(t, d, d + 0.7);
+    const d = 2.7 + tileDelay(tl) * 1.9, p = span(t, d, d + 0.7);
     tl.card.material.opacity = p;
     tl.introY = (1 - p) * 1.8;
     tl.grp.visible = p > 0.001;
   }
-  // room: 3.2 - 5.4 s
-  const rm = span(t, 3.2, 5.4);
+  // room: 0 - 1.2 s, before anything else appears
+  const rm = span(t, 0, 1.2);
   introRoom(rm);
   if (ALPHA) E.setSolid(rm);
 }
