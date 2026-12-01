@@ -36,7 +36,7 @@ The launcher is published at **[https://bfc-chrisgreen.github.io/igloo-content/]
 3. Resolution **7680 x 3840**, Dynamic Browser Resolution **off**, Custom FPS 60 if offered, then **Effects > Add Effect > True Perspective**. Save it. Every game runs inside this one WebView, so they all get these settings.
 4. On the Surface: **Igloo Control Panel > Cast Mouse**, then click the WebView once to focus it.
 
-Anything you add to the launcher's address (`&remote=8800`, `&bloom=0`, `&yaw=90`) is passed on to every game. New games appear in the launcher automatically when this folder is updated.
+Anything you add to the launcher's address (`&remote=8800`, `&bloom=0`, `&yaw=90`) is passed on to every game. The launcher opens with a short animation (click to skip). Add `&intro=0` to turn it off, or `&alpha=1` (with **Use Alpha** on the WebView in ICE) to have it fade in over whatever layer is underneath. New games appear in the launcher automatically when this folder is updated.
 
 ## Running a single game in the Igloo
 

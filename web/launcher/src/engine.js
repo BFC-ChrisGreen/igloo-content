@@ -11,6 +11,10 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 const q = new URLSearchParams(location.search);
 const num = (k, d) => (q.has(k) && q.get(k) !== '' ? parseFloat(q.get(k)) : d);
 
+// ?alpha=1: the page is see-through where it is black (for an ICE WebView with Use Alpha on),
+// so the launcher's opening can fade in over whatever layer is underneath. E.setSolid(0..1)
+// fades from keyed (black = see-through) to fully solid.
+export const ALPHA = q.get('alpha') === '1';
 export const CFG = {
   mode: q.get('mode') || window.DEFAULT_MODE || 'auto', // auto | igloo | preview | desktop
   layout: q.get('layout') || 'equirect',  // equirect | strip | strip-floor-below | strip-floor-right
@@ -63,7 +67,7 @@ const COMMON = /* glsl */`
 
 export function createEngine(opts = {}) {
   if (isNaN(CFG.bloom)) CFG.bloom = opts.bloom ?? 0.9;
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: ALPHA, premultipliedAlpha: true });
   renderer.setPixelRatio(DESKTOP ? Math.min(devicePixelRatio || 1, 2) : 1);
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -153,6 +157,19 @@ export function createEngine(opts = {}) {
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: 'uniform sampler2D tDiffuse; uniform float fade, flash; uniform vec3 flashCol; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(c.rgb * fade + flashCol * flash, 1.); }',
   }));
+  // alpha mode: alpha = brightest channel (black is see-through, light stays, like a screen blend), up to solid
+  const solid = { value: 1 };
+  if (ALPHA && !PREVIEW) {
+    renderer.setClearColor(0x000000, 0);
+    document.documentElement.style.background = document.body.style.background = 'transparent';
+    const keyPass = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, solid: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform sampler2D tDiffuse; uniform float solid; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float a = clamp(max(solid, max(c.r, max(c.g, c.b)) * 1.6), 0., 1.); gl_FragColor = vec4(c, a); }',
+    });
+    keyPass.uniforms.solid = solid; // ShaderPass copies its uniforms: share ours so setSolid reaches the shader
+    composer.addPass(keyPass);
+  }
   composer.setSize(outW, outH);
   applyRects(outW, outH);
 
@@ -342,5 +359,5 @@ export function createEngine(opts = {}) {
     return [u * innerWidth, (1 - v) * innerHeight];
   }
 
-  return { renderer, world, rig, render, projMat, pView, pointerDir, dirToClient, shared, lookToward, zoomTo, unzoom, dCam, outSize: () => [outW, outH] };
+  return { renderer, world, rig, render, projMat, pView, pointerDir, dirToClient, shared, lookToward, zoomTo, unzoom, dCam, outSize: () => [outW, outH], setSolid(v) { solid.value = v; } };
 }
