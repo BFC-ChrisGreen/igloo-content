@@ -138,6 +138,15 @@ func handleWS(w http.ResponseWriter, r *http.Request) {
 				}
 				mu.Unlock()
 			}
+			if head.Type == "closeice" { // the launcher's Close button: back to the Igloo home screen
+				logf("The launcher asked to close")
+				go func() {
+					ok, text := closeLauncher()
+					b, _ := json.Marshal(map[string]any{"type": "iceclose", "ok": ok, "text": text})
+					c.Send(string(b))
+				}()
+				continue
+			}
 			if head.Type == "dmframe" {
 				pictures++
 				if pictures == 1 {

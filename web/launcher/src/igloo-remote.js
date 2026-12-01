@@ -27,6 +27,7 @@ export function connectRemote(E, A) {
     ws.onerror = () => {};
     ws.onmessage = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === 'iceclose') { A.onIce && A.onIce(m); return; } // answer to {type:'closeice'} (launcher)
       if (m.type !== 'cmd') return;
       try {
         if (m.cmd === 'about') about();
@@ -50,7 +51,7 @@ export function connectRemote(E, A) {
   setInterval(sendState, 1000);
   setInterval(() => { if (open) about(); }, 10000);
   connect();
-  return { banner, send: sendState };
+  return { banner, send: sendState, say, linked: () => open && ws && ws.readyState === 1 };
 }
 
 // Trackpad: a pointer moved from the Surface, sent to the page as ordinary pointer events.

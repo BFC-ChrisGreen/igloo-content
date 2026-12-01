@@ -36,11 +36,15 @@ address=127.0.0.1:10000
 #   load=session/load?id=<the id>
 load=session/load?name={session}
 
+# The message that closes the launcher and goes back to the Igloo home screen
+# (the Close button on the wall, or Close the launcher on the Surface).
+close=session/clear
+
 # How each message ends: auto (try them all), newline, crlf, null, or udp.
 terminator=auto
 `
 
-type iceConfig struct{ apikey, session, address, load, term string }
+type iceConfig struct{ apikey, session, address, load, close, term string }
 
 func loadICE() iceConfig {
 	exe, _ := os.Executable()
@@ -50,7 +54,7 @@ func loadICE() iceConfig {
 		os.WriteFile(p, []byte(strings.ReplaceAll(iceDefaults, "\n", "\r\n")), 0644)
 		b = []byte(iceDefaults)
 	}
-	c := iceConfig{session: "Launcher", address: "127.0.0.1:10000", load: "session/load?name={session}", term: "auto"}
+	c := iceConfig{session: "Launcher", address: "127.0.0.1:10000", load: "session/load?name={session}", close: "session/clear", term: "auto"}
 	for _, line := range strings.Split(string(b), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -73,6 +77,10 @@ func loadICE() iceConfig {
 		case "load":
 			if v != "" {
 				c.load = v
+			}
+		case "close":
+			if v != "" {
+				c.close = v
 			}
 		case "terminator":
 			c.term = strings.ToLower(v)
@@ -152,24 +160,41 @@ func dialICE(c iceConfig, kind string) (*iceLink, error) {
 	return &iceLink{name: "TCP, " + kind, conn: conn, end: end}, nil
 }
 
-// openLauncher logs in to ICE, checks it answers, then asks it to load the launcher session.
+// openLauncher asks ICE to load the launcher session; closeLauncher clears it (back to the home screen).
 func openLauncher() (bool, string) {
 	c := loadICE()
+	ok, why := iceRun(c, "Power button", strings.ReplaceAll(c.load, "{session}", c.session))
+	if ok {
+		return true, fmt.Sprintf("Opening \"%s\" on the Igloo…", c.session)
+	}
+	return false, why
+}
+
+func closeLauncher() (bool, string) {
+	c := loadICE()
+	ok, why := iceRun(c, "Close the launcher", c.close)
+	if ok {
+		return true, "Closing the launcher…"
+	}
+	return false, why
+}
+
+// iceRun logs in to ICE, checks it answers app/ping, then sends one message.
+func iceRun(c iceConfig, what, msg string) (bool, string) {
 	if c.apikey == "" {
-		logf("Power button: no ICE API key yet. Put it in igloo-remote-ice.txt.")
+		logf(what + ": no ICE API key yet. Put it in igloo-remote-ice.txt.")
 		return false, "The ICE API key isn't set up yet (igloo-remote-ice.txt on the Igloo PC)."
 	}
 	kinds := []string{"newline", "null", "crlf", "udp"}
 	if c.term != "auto" {
 		kinds = []string{c.term}
 	}
-	load := strings.ReplaceAll(c.load, "{session}", c.session)
 	var tcpErr error
 	for _, kind := range kinds {
 		l, err := dialICE(c, kind)
 		if err != nil {
 			tcpErr = err
-			logf("Power button: can't reach ICE ("+kind+"):", err)
+			logf(what+": can't reach ICE ("+kind+"):", err)
 			continue
 		}
 		go l.read()
@@ -181,22 +206,22 @@ func openLauncher() (bool, string) {
 			time.Sleep(50 * time.Millisecond)
 		}
 		if !l.heard("") {
-			logf("Power button: ICE didn't answer over " + l.name + ", trying the next way")
+			logf(what + ": ICE didn't answer over " + l.name + ", trying the next way")
 			l.conn.Close()
 			continue
 		}
-		logf("Power button: ICE answered over " + l.name + ". Sending " + load)
+		logf(what + ": ICE answered over " + l.name + ". Sending " + msg)
 		if kind != "udp" && c.term == "auto" {
 			logf("  (to skip the tries next time, put terminator=" + kind + " in igloo-remote-ice.txt)")
 		}
-		l.send(load)
-		time.Sleep(2500 * time.Millisecond)
+		l.send(msg)
+		time.Sleep(2000 * time.Millisecond)
 		l.conn.Close()
-		return true, fmt.Sprintf("Opening \"%s\" on the Igloo…", c.session)
+		return true, ""
 	}
-	if tcpErr != nil && len(kinds) > 0 {
+	if tcpErr != nil {
 		return false, "Couldn't reach Igloo Core Engine. Is it running?"
 	}
-	logf("Power button: ICE never answered. Check the API key in igloo-remote-ice.txt (the last two parts of the licence key) and that ICE is running.")
+	logf(what + ": ICE never answered. Check the API key in igloo-remote-ice.txt (the last two parts of the licence key) and that ICE is running.")
 	return false, "Igloo Core Engine didn't answer. Check the API key on the Igloo PC."
 }

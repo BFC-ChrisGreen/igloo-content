@@ -28,6 +28,9 @@ OPENING THE GAMES WHEN NOTHING IS RUNNING
      isn't running. If ICE answered but the session didn't open, use the session's id instead
      of its name: load=session/load?id=<id from ICE's Edit Session window>.
   Keep this file off GitHub: it holds the ICE key. Changes work from the next tap.
+  Closing: the launcher has a Close button by the logo (click it twice), and the Surface's
+  facilitator screen has "Close the games". Both ask ICE to clear the session (close= in the
+  same file, session/clear by default), which goes back to the Igloo home screen.
 
 FACILITATOR PASSCODE
   Anyone with the room PIN gets the trackpad only. The facilitator and DM screens need

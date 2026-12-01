@@ -212,9 +212,36 @@ function finishIntro() {
 }
 if (intro.done) { intro.done = false; finishIntro(); } else { introApply(0); introSound(); }
 
+// ---------------------------------------------------------------- Close: back to the Igloo home screen
+// A button by the logo at the front. Click twice: Igloo Remote asks Igloo Core Engine to clear the
+// session. It only shows while Igloo Remote is linked (it can't close anything without it).
+const closeT = canvasTex(640, 200);
+const closeBtn = { armed: 0, busy: false, hover: 0, msg: '' };
+function drawClose() {
+  redraw(closeT, (x, w, h) => {
+    const armed = performance.now() < closeBtn.armed, hv = closeBtn.hover > 0.5;
+    rr(x, 6, 6, w - 12, h - 12, (h - 12) / 2, armed ? '#7a2420' : hv ? '#24466e' : '#132338', armed ? '#ff8a80' : hv ? '#9fd0ff' : '#3a5a80', 5);
+    x.strokeStyle = armed ? '#ffd0cc' : '#cfe8ff'; x.lineWidth = 12; x.lineCap = 'round';
+    x.beginPath(); x.arc(100, h / 2, 40, -Math.PI / 2 + 0.75, Math.PI * 1.5 - 0.75); x.stroke();
+    x.beginPath(); x.moveTo(100, h / 2 - 52); x.lineTo(100, h / 2 - 6); x.stroke();
+    fitT(x, closeBtn.busy ? 'Closing…' : armed ? 'Click again to close' : 'Close', 175, h / 2 + 3, w - 210, 64, '#ffffff', 800, 'left');
+  });
+}
+drawClose();
+const closeMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.194), new THREE.MeshBasicMaterial({ map: closeT, transparent: true, depthWrite: false, color: new THREE.Color(0.93, 0.93, 0.93) }));
+{ const a = THREE.MathUtils.degToRad(27), r = 3.5; closeMesh.position.set(Math.sin(a) * r, 0.98, -Math.cos(a) * r); closeMesh.lookAt(0, 0.98, 0); }
+closeMesh.renderOrder = 5; closeMesh.visible = false; closeMesh.userData.id = '__close'; W.add(closeMesh);
+let remote = null; // set once the Igloo Remote connection exists (below)
+function closeClick() {
+  if (closeBtn.busy || !remote || !remote.linked()) return;
+  if (performance.now() < closeBtn.armed) { closeBtn.busy = true; closeBtn.armed = 0; blip(990, 440); remote.say({ type: 'closeice' }); setTimeout(() => { closeBtn.busy = false; drawClose(); }, 8000); }
+  else { closeBtn.armed = performance.now() + 3000; blip(880, 660); setTimeout(drawClose, 3050); }
+  drawClose();
+}
+
 // ---------------------------------------------------------------- picking
 const ray = new THREE.Raycaster(), O = new THREE.Vector3();
-const pick = (dir) => { if (!dir) return null; ray.set(O, dir.clone().normalize()); const h = ray.intersectObjects(hit, false)[0]; return h ? h.object.userData.id : null; };
+const pick = (dir) => { if (!dir) return null; ray.set(O, dir.clone().normalize()); const h = ray.intersectObjects(closeMesh.visible ? [...hit, closeMesh] : hit, false)[0]; return h ? h.object.userData.id : null; };
 let hoverId = null, leaving = false;
 function blip(f1, f2) { // a small click sound (there's no audio on this page otherwise)
   try {
@@ -234,7 +261,7 @@ function launch(id) {
 function onMove(cx, cy) {
   const dir = E.pointerDir(cx, cy), id = leaving || !intro.done ? null : pick(dir);
   if (id !== hoverId) { hoverId = id; if (id) blip(1200, 1250); }
-  ui.pointer(dir, id ? byId[id].g.title : null);
+  ui.pointer(dir, id === '__close' ? 'Close the games (back to the Igloo home screen)' : id ? byId[id].g.title : null);
 }
 let downAt = null;
 addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
@@ -242,7 +269,7 @@ addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
 addEventListener('pointerup', (e) => {
   if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 8) {
     if (!intro.done) { finishIntro(); downAt = null; return; } // a click skips the opening
-    const id = pick(E.pointerDir(e.clientX, e.clientY)); if (id) launch(id);
+    const id = pick(E.pointerDir(e.clientX, e.clientY)); if (id === '__close') closeClick(); else if (id) launch(id);
   }
   downAt = null;
 });
@@ -265,6 +292,8 @@ function frame(now) {
     const s = 1 + 0.05 * t.hover; t.grp.scale.set(s, s, s); t.grp.position.y = TY + (t.introY || 0);
     t.glow.material.opacity = 0.75 * t.hover;
   }
+  closeMesh.visible = intro.done && !!remote && remote.linked();
+  { const on = hoverId === '__close' ? 1 : 0, was = closeBtn.hover > 0.5; closeBtn.hover += (on - closeBtn.hover) * Math.min(1, dt * 10); if ((closeBtn.hover > 0.5) !== was) drawClose(); }
   ui.update(dt);
   if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${GAMES.length} games · drag to look, click a game to start it · F1 help`;
   else hud.hidden = true;
@@ -274,14 +303,19 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- Igloo Remote: the Surface can start a game too
-connectRemote(E, { id: 'launcher', title: 'Igloo games', chime: () => blip(880, 990),
-  state() { return { phase: 'intro', note: 'Pick a game', actions: GAMES.map((g) => ({ id: g.id, label: g.title })) }; },
-  cmd(m) { if (m.cmd === 'action' && byId[m.id]) launch(m.id); },
+remote = connectRemote(E, { id: 'launcher', title: 'Igloo games', chime: () => blip(880, 990),
+  state() { return { phase: 'intro', note: 'Pick a game', actions: [...GAMES.map((g) => ({ id: g.id, label: g.title })), { id: '__closeice', label: '⏻ Close the games (back to the Igloo home screen)', confirm: true }] }; },
+  cmd(m) {
+    if (m.cmd === 'action' && m.id === '__closeice') { closeBtn.busy = true; drawClose(); remote.say({ type: 'closeice' }); setTimeout(() => { closeBtn.busy = false; drawClose(); }, 8000); }
+    else if (m.cmd === 'action' && byId[m.id]) launch(m.id);
+  },
+  onIce(m) { closeBtn.busy = false; drawClose(); if (!m.ok) remote.banner && remote.banner(m.text || "Couldn't close the launcher"); },
 });
 
 // test hooks
 window.__ln = {
   E, GAMES, tiles,
   clientOf(id) { const t = byId[id]; return E.dirToClient(new THREE.Vector3().setFromMatrixPosition(t.grp.matrixWorld)); },
-  launch, intro, finishIntro,
+  launch, intro, finishIntro, closeMesh, closeClick, get remote() { return remote; },
+  clientOfClose() { return E.dirToClient(closeMesh.position.clone()); },
 };
