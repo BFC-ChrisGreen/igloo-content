@@ -34,21 +34,12 @@ export const USES = [
   ['AI feedback tool', 'Drafts written feedback on every learner\'s essay, released straight to the learner.', ['oversight', 'bias'],
     ['Turn it off: AI feedback is never acceptable', 'The tutor reads, edits and owns every comment before it is released', 'Tell learners the feedback came from AI'], 1,
     'Feedback is a professional judgement. The AI can draft; a tutor decides.'],
-  ['Wellbeing chatbot', 'Answers learners out of hours, including on anxiety and money worries.', ['oversight', 'privacy'],
-    ['Clear routes to a real person, safeguarding concerns passed to staff, and it never replaces support staff', 'Give it more training data so it can handle disclosures', 'Keep it, but only in office hours'], 0,
-    'A chatbot can\'t carry a safeguarding duty. People must be one step away.'],
   ['Pasting named work into a free chatbot', 'A tutor copies learners\' essays, names included, into a free public AI tool to check the marking.', ['privacy', 'ip'],
     ['Fine, as long as the tool is popular and well known', 'Only use the college\'s approved tool, with personal details removed', 'Ask learners to tick a box agreeing to it'], 1,
     'Personal data and learners\' own work must not go into tools without a data agreement (DfE).'],
   ['AI detector on every submission', 'Every assignment gets an "AI score" before marking.', ['bias', 'transparency'],
     ['Treat a score as a reason to look and talk, never as evidence', 'Give a zero to anything over 50%', 'Run a second detector to confirm high scores'], 0,
     'Detectors can\'t prove AI use and misfire more on non-native English writers (Jisc; Liang and others, 2023).'],
-  ['"At risk" predictor', 'Flags learners likely to drop out, from attendance and background data.', ['bias', 'transparency'],
-    ['Act on every flag automatically', 'Tell learners how it works, check it for bias across groups, and let staff decide what to do', 'Hide the flags from learners so they aren\'t upset'], 1,
-    'Predictions built on background data can repeat old inequalities. Be open about it, test it and keep people deciding.'],
-  ['AI images for marketing', 'Marketing makes hundreds of AI images and videos a week for social media.', ['environment', 'ip'],
-    ['Use AI where it adds something, choose lighter tools, and check the rights to what is produced', 'Make as many as possible while it\'s free', 'Only use images of real learners instead'], 0,
-    'Generating images and video uses a lot of energy, and ownership of the output isn\'t always clear.'],
   ['A paid AI tool on the brief', 'One course tells learners to use a premium AI tool for their projects.', ['equity'],
     ['Learners can pay if they want the best marks', 'Use a tool the college licenses for everyone, or design the task so free tools are enough', 'Let only the top set use it'], 1,
     'If only some learners can afford the tool, the assessment stops being fair.'],
@@ -59,20 +50,16 @@ export const USES = [
 export const CLAUSES = [
   ['A', 'Staff must not put learners\' personal data or work into AI tools the college has not approved.', 'DfE'],
   ['B', 'An AI detection score is never, on its own, evidence of misconduct.', 'Jisc'],
-  ['C', 'For qualifications, only a learner\'s own work is accepted, and any AI use must be acknowledged.', 'JCQ'],
-  ['D', 'Our approach is human-centred: AI supports staff and learners, and never replaces human judgement or relationships.', 'UNESCO'],
-  ['E', 'Assessments are redesigned to be resilient, rather than relying on catching AI use.', 'QAA'],
-  ['F', 'Every assessment brief states how much AI use is allowed, using a five-level scale.', 'AIAS'],
+  ['C', 'Our approach is human-centred: AI supports staff and learners, and never replaces human judgement or relationships.', 'UNESCO'],
+  ['D', 'Assessments are redesigned to be resilient, rather than relying on catching AI use.', 'QAA'],
 ];
 export const SOURCE_IDS = ['UNESCO', 'DfE', 'JCQ', 'Jisc', 'QAA', 'AIAS'];
 export const GAP_TYPES = ['Covered, and followed', 'Covered, but not followed (a practice gap)', 'Not covered (a policy gap)'];
 // [what staff or learners are doing, right gap type, why]
 export const PRACTICE = [
-  ['Staff draft lesson plans in the college\'s approved AI tool and check them before use.', 0, 'Clause A allows approved tools, and clause D is met because the tutor checks.'],
+  ['Staff draft lesson plans in the college\'s approved AI tool and check them before use.', 0, 'Clause A allows approved tools, and clause C is met because the tutor checks.'],
   ['A tutor checks marking by pasting named essays into a free chatbot.', 1, 'Clause A covers it, but it is happening anyway: a practice gap. Training, not a new rule.'],
-  ['About half of this year\'s assignment briefs say what AI use is allowed.', 1, 'Clause F says every brief must. Half is a practice gap.'],
   ['Learners use AI to translate briefs and feedback into their first language.', 2, 'Nothing in the policy says whether this is allowed, or how to acknowledge it: a policy gap.'],
-  ['Apprentices\' employers use AI to help write workplace witness statements.', 2, 'The policy only talks about learners and staff. Employer evidence isn\'t covered: a policy gap.'],
 ];
 
 // ---------------------------------------------------------------- 3. the desk: integrity by design
@@ -93,9 +80,7 @@ export const AIAS = [
 export const WEAK = [
   ['It is marked on the final report only, with no evidence of the process.', true, 'With no drafts or notes, there is nothing to show how the work was made.'],
   ['A "business of your choice" plan is a generic task AI can do well.', true, 'Generic tasks are exactly what generative AI is good at.'],
-  ['It is done at home, unsupervised, over three weeks.', true, 'Unsupervised work can\'t be checked for AI use; that is fine if the brief allows for it.'],
   ['It has a word count.', false, 'A word count doesn\'t make a task more or less open to AI.'],
-  ['It assesses knowledge of marketing.', false, 'That\'s what it is meant to do: it isn\'t a weakness.'],
   ['It says nothing about AI.', true, 'Learners can\'t know what is allowed, so any use becomes a grey area.'],
 ];
 // adjustments: [id, label, hours of staff time for a group of 20, resilience points, note]
@@ -123,12 +108,8 @@ export const PRINCIPLES = [
 export const CARDS = [
   ['Making practice quiz questions for revision', [0, 1], ['low'], 'Low stakes, easy to check, and it saves time. Checking them is good practice.'],
   ['Deciding a learner\'s final grade', [2], ['judgement'], 'A summative judgement about a person must be made by a person.'],
-  ['Replying to a learner who has disclosed a safeguarding concern', [2], ['judgement'], 'Safeguarding needs a trained human and a relationship, straight away.'],
-  ['Drafting first-pass feedback that the tutor then edits', [1], ['judgement'], 'Useful as a draft, but the tutor\'s judgement makes it feedback.'],
   ['Uploading the class marks list, with names, to a free chatbot to spot patterns', [2], ['data'], 'Named marks are personal data. Remove the names and use an approved tool, or don\'t.'],
   ['Learners using AI to write their own reflective journal', [2], ['learning'], 'The reflection is the learning. If AI writes it, the learning doesn\'t happen.'],
-  ['Making accessible versions of handouts: simpler text, alt text, translations', [0, 1], ['low', 'judgement'], 'A real equity win. A quick human check catches errors in meaning.'],
-  ['Summarising a long sector report for your own reading', [0, 1], ['low'], 'Low risk, saves time. Go to the source before you quote it.'],
 ];
 
 // ---------------------------------------------------------------- 5. flipchart: SWOT for AI at Northshore
@@ -140,21 +121,17 @@ export const SWOT = [
 ];
 export const SWOT_ITEMS = [
   ['The working group includes staff confident with AI', 'S'],
-  ['Our approved AI tool comes with a data protection agreement', 'S'],
   ['Half of this year\'s briefs don\'t say what AI use is allowed', 'W'],
-  ['Departments use AI in very different ways', 'W'],
   ['Free sector guidance and training (DfE, Jisc, JCQ)', 'O'],
-  ['Employers want learners who can use AI well', 'O'],
   ['Learners can buy tools that rewrite text to fool detectors', 'T'],
-  ['AI tools change faster than policies can keep up', 'T'],
 ];
 
 // ---------------------------------------------------------------- the working group notes: sign-off
 export const NOTE_PARTS = [
-  ['risk', 'Ethical risk map', 'Seven uses of AI, their main risks and how to reduce them'],
+  ['risk', 'Ethical risk map', 'Four uses of AI, their main risks and how to reduce them'],
   ['policy', 'Policy and practice', 'Where the policy comes from, and the gaps'],
   ['assess', 'Assessment redesign', 'The marketing plan brief, made resilient'],
-  ['cards', 'When to use AI', 'Eight decisions, each with its reason'],
+  ['cards', 'When to use AI', 'Four decisions, each with its reason'],
   ['swot', 'SWOT', 'Strengths, weaknesses, opportunities and threats'],
 ];
 
@@ -167,13 +144,6 @@ export const CASE = [
       ['That 87% of the draft was written by AI', false, 'The score is the detector\'s confidence that the text looks AI-like. It isn\'t a measure of how much was written by AI.'],
       ['That Daria cheated', false, 'No detector can prove that (Jisc). And they misfire more often on writers whose first language isn\'t English.'],
       ['Only that the detector rates the text as AI-like. It proves nothing, and detectors are less reliable for writers whose first language isn\'t English', true, 'Right. Your policy, clause B: a score is never, on its own, evidence.'],
-    ] },
-  { id: 'c2', at: '08:20', who: 'Jo', role: 'Head of Quality', voice: 'c2', exhibit: 'record',
-    say: "Daria's in her second year here. English is her second language, she has near-perfect attendance, and her work's been steady. What do we do first?",
-    q: 'What comes first?', opts: [
-      ['Run the draft through two more detectors to be sure', false, 'More of the same unreliable evidence. Three guesses don\'t make a fact, and it hardens everyone\'s first impression.'],
-      ['Look at the evidence we already have: her drafts, her earlier work, and what the brief allowed', true, 'Start with real evidence, and check what the rules actually were.'],
-      ['Record it now and let her appeal if she disagrees', false, 'That puts the burden on the learner and skips a fair process.'],
     ] },
   { id: 'c3', at: '08:40', who: 'Jo', role: 'Head of Quality', voice: 'c3', exhibit: 'drafts',
     say: "Her draft history shows notes and three drafts over two weeks. Her earlier assignments read the same way. But the evaluation section is far more polished than the rest.",
@@ -195,13 +165,6 @@ export const CASE = [
       ['Misconduct: a zero for the unit', false, 'The brief set no AI rules, and it is a draft, so the college handles it (JCQ). A penalty here would be unfair.'],
       ['No misconduct. She acknowledges the tools, rewrites the evaluation in her own words in a supervised session, and the brief is fixed', true, 'Fair to Daria, protects the qualification, and fixes the real problem: the brief.'],
       ['Nothing: forget it happened', false, 'Her final work must be her own, with any AI use acknowledged (JCQ). The evaluation needs putting right before she signs.'],
-    ] },
-  { id: 'c6', at: '11:00', who: 'Mark', role: 'Curriculum manager', voice: 'c6', exhibit: 'email',
-    say: "We pay for that detector. Why on earth aren't we trusting it? The committee will want to know.",
-    q: 'What goes in your reply?', opts: [
-      ['"You\'re right. We\'ll trust the score from now on."', false, 'That would repeat the same unfairness on the next learner.'],
-      ['"A score can\'t prove AI use, and detectors are biased against non-native writers. Our policy treats a score as a reason to look. We decided on the evidence and a conversation."', true, 'Clear, evidence-based, and it points to the policy and the sector guidance (clause B; Jisc).'],
-      ['"Detectors are rubbish. We should never have bought it."', false, 'True in spirit, maybe, but it won\'t persuade a committee. Give the reasons and the evidence.'],
     ] },
   { id: 'c7', at: '11:30', who: 'Jo', role: 'Head of Quality', voice: 'c7', exhibit: 'committee',
     say: "Last question before the committee. What do we change so the next Daria never goes through this?",

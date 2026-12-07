@@ -50,20 +50,20 @@ const tabs = (x, ui, list, cur, set, Y = 92, col = NAVY) => list.forEach(([id, l
   button(x, ui, 30 + i * 390, Y, 376, 54, label, 'tab' + id, () => set(id), cur === id ? { ...on(col), size: 21 } : { size: 21, fg: col }));
 
 export const CHECKS = {
-  risk: { title: 'Ethical risk map', where: 'The whiteboard, in front of you', done: 'Seven uses of AI, each with its main risk and a way to reduce it.' },
+  risk: { title: 'Ethical risk map', where: 'The whiteboard, in front of you', done: 'Four uses of AI, each with its main risk and a way to reduce it.' },
   policy: { title: 'Policy and practice', where: 'The policy folder on the desk, front right', done: 'Each clause traced to its source, and the gaps between policy and practice found.' },
   assess: { title: 'Assessment redesign', where: 'The desk on the left, by the windows', done: 'The marketing plan critiqued and redesigned, with its AI level stated.' },
-  cards: { title: 'When to use AI', where: 'The notice board behind you', done: 'Eight decisions, each justified by a principle.' },
+  cards: { title: 'When to use AI', where: 'The notice board behind you', done: 'Four decisions, each justified by a principle.' },
   swot: { title: 'SWOT', where: 'The flipchart, behind on the right', done: 'Strengths, weaknesses, opportunities and threats for AI at Northshore.' },
 };
 export const ORDER = ['risk', 'policy', 'assess', 'cards', 'swot'];
 export const HINTS = [
-  ['risk', 'Risk map', ['Ask what could go wrong first, and for whom. Several uses have more than one fair answer.', 'Feedback: oversight · chatbot: oversight · pasting work: privacy · detector and predictor: bias · images: environment · paid tool: equity.']],
-  ['policy', 'Policy folder', ['Data and learners\' work: DfE. Detectors: Jisc. Qualifications: JCQ. Human-centred: UNESCO. Redesign: QAA. Five levels: the AI Assessment Scale.', 'Gaps: approved tool = followed · pasting work and half the briefs = practice gaps · translation and employer statements = policy gaps.']],
-  ['assess', 'The assessment', ['A weakness is something that makes AI misuse easy or unclear. A word count isn\'t one.', 'Weak: final report only, generic task, unsupervised, nothing about AI. Redesign: level 2 or 3, local business + process log + one section in class + declaration.']],
-  ['cards', 'Notice board', ['Ask: is a person\'s judgement, a person\'s data, or a learner\'s thinking at stake? If not, it\'s probably low risk.', 'Grades, safeguarding, named marks, reflective journals: don\'t. First-pass feedback: with checks. Quizzes, accessible versions, summaries: use (checks fine).']],
-  ['swot', 'Flipchart', ['Strengths and weaknesses are inside the college. Opportunities and threats come from outside.', 'S: confident staff, the approved tool · W: briefs, inconsistent use · O: sector guidance, employers · T: detector-beating tools, fast change.']],
-  ['case', 'Daria\'s case', ['A score is never evidence. Start with real evidence, then talk to her, fairly.', 'Score proves nothing · look at the evidence · mostly her own work · invite her to talk · no misconduct, rewrite in class · explain with evidence · scores never decide, briefs state AI level, teach acknowledgement.']],
+  ['risk', 'Risk map', ['Ask what could go wrong first, and for whom. Several uses have more than one fair answer.', 'Feedback: oversight or bias · pasting work: privacy or IP · detector: bias or transparency · paid tool: equity. Then the action that keeps a person responsible.']],
+  ['policy', 'Policy folder', ['Data and learners\' work: DfE. Detectors: Jisc. Human-centred: UNESCO. Redesigning assessment: QAA.', 'Gaps: lesson plans in the approved tool = followed · pasting named essays = practice gap · translating = policy gap.']],
+  ['assess', 'The assessment', ['A weakness is something that makes AI misuse easy or unclear. A word count isn\'t one.', 'Weak: final report only, generic task, nothing about AI. Redesign: level 2 or 3, local business + process log + one section in class + declaration.']],
+  ['cards', 'Notice board', ['Ask: is a person\'s judgement, a person\'s data, or a learner\'s thinking at stake? If not, it\'s probably low risk.', 'Quiz: use, low risk · final grade: don\'t, judgement · named marks: don\'t, data · reflective journal: don\'t, the learner must think.']],
+  ['swot', 'Flipchart', ['Strengths and weaknesses are inside the college. Opportunities and threats come from outside.', 'S: confident staff · W: briefs silent on AI · O: sector guidance · T: detector-beating tools.']],
+  ['case', 'Daria\'s case', ['A score is never evidence. Look at real evidence, then talk to her, fairly.', 'Score proves nothing · mostly her own work · invite her to talk · no misconduct, rewrite in class · scores never decide, briefs state AI level, teach acknowledgement.']],
 ];
 globalThis.__REMOTE_HINTS = HINTS;
 const VOICEMAIL = "Hi all, it's Jo. Thanks for staying late for the AI working group. The academic standards committee meets in the morning, and they want our notes on how this college handles AI. Five things, and they're all round the staff room: the risk map on the whiteboard, the draft policy in the folder on the desk, an assessment that needs critiquing on the desk by the windows, the decision cards on the notice board, and a SWOT on the flipchart. Write it all up on the laptop on my desk and sign it off. Oh, and one more thing. A learner's work has been flagged by the AI detector, and Mark wants it settled before the committee. I'll leave the case file on my desk once your notes are signed off. Hints are on this phone. Thanks, everyone.";
@@ -118,8 +118,8 @@ export function createApps(G, sfx, room, host) {
   const risk = withToast({
     draw(x, ui, w, h) {
       bg(x, w, h);
-      titleBar(x, w, 'Ethical risk map', 'the whiteboard · seven uses of AI at Northshore');
-      tabs(x, ui, [['risk', `1. Main risk  ${Object.keys(S1.risk).length}/7`], ['mit', `2. What we do about it  ${Object.keys(S1.mit).length}/7`]], S1.tab, (id) => { S1.tab = id; sfx.click(); });
+      titleBar(x, w, 'Ethical risk map', 'the whiteboard · four uses of AI at Northshore');
+      tabs(x, ui, [['risk', `1. Main risk  ${Object.keys(S1.risk).length}/${D.USES.length}`], ['mit', `2. What we do about it  ${Object.keys(S1.mit).length}/${D.USES.length}`]], S1.tab, (id) => { S1.tab = id; sfx.click(); });
       const rh = 116;
       D.USES.forEach(([name, what, ok, opts, ans, why], i) => {
         const Y = 162 + i * rh, rk = S1.risk[i], mt = S1.mit[i];
@@ -160,7 +160,7 @@ export function createApps(G, sfx, room, host) {
     draw(x, ui, w, h) {
       bg(x, w, h);
       titleBar(x, w, 'Policy and practice', 'the policy folder · Northshore\'s draft AI policy');
-      tabs(x, ui, [['src', `1. Where it comes from  ${Object.keys(S2.src).length}/6`], ['gap', `2. Policy and practice  ${Object.keys(S2.gap).length}/5`]], S2.tab, (id) => { S2.tab = id; sfx.click(); });
+      tabs(x, ui, [['src', `1. Where it comes from  ${Object.keys(S2.src).length}/${D.CLAUSES.length}`], ['gap', `2. Policy and practice  ${Object.keys(S2.gap).length}/${D.PRACTICE.length}`]], S2.tab, (id) => { S2.tab = id; sfx.click(); });
       if (S2.tab === 'src') {
         fitT(x, 'Which sector guidance is each clause of the draft policy built on?', 40, 176, w - 80, 21, '#33424d', 600);
         D.CLAUSES.forEach(([k, text, ans], i) => {
@@ -281,7 +281,7 @@ export function createApps(G, sfx, room, host) {
     if (S3.weakOk || !D.WEAK.every((_, i) => S3.weak[i] !== undefined)) return;
     const bad = D.WEAK.map(([, v], i) => S3.weak[i] !== v), n = bad.filter(Boolean).length;
     if (n) { const f = bad.findIndex(Boolean); wrong(`${n} not right yet. Look again at: "${D.WEAK[f][0]}"`); return; }
-    S3.weakOk = true; right('Four real weaknesses: no process evidence, a generic task, unsupervised, and silent about AI. Now redesign it.');
+    S3.weakOk = true; right('Three real weaknesses: no process evidence, a generic task, and silent about AI. Now redesign it.');
     setTimeout(() => { S3.tab = 'redesign'; }, 1400);
   }
   function lock3() {
@@ -601,13 +601,13 @@ export function createApps(G, sfx, room, host) {
   }
   const SM = { confirm: null, view: 'progress' };
   const ANSWERS = [
-    ['1. Whiteboard', 'Feedback: oversight/bias, tutor owns it · chatbot: oversight/privacy, routes to people · pasting work: privacy/IP, approved tool, no names · detector: bias/transparency, a reason to look · predictor: bias/transparency, open and tested · images: environment/IP, use with care · paid tool: equity, licence for all'],
-    ['2. Policy folder', 'A DfE · B Jisc · C JCQ · D UNESCO · E QAA · F AI Assessment Scale. Gaps: followed · practice · practice · policy · policy'],
-    ['3. Assessment', 'Weak: final report only, generic, unsupervised, silent on AI. Redesign: level 2, 3 or 4; e.g. local business + process log + section in class + declaration'],
-    ['4. Notice board', 'Quiz: use · grade: don\'t (judgement) · safeguarding: don\'t (judgement) · first-pass feedback: with checks (judgement) · named marks: don\'t (data) · journal: don\'t (learning) · accessible versions: use · summary: use'],
-    ['5. Flipchart', 'S: confident staff, approved tool · W: briefs, inconsistency · O: sector guidance, employers · T: detector-beating tools, fast change'],
-    ['The case', 'Score proves nothing · look at evidence · mostly hers · invite to talk · no misconduct, rewrite in class · explain with evidence · scores never decide, AI level on every brief, teach acknowledgement'],
-  ];
+    ['1. Whiteboard', 'Feedback: oversight or bias, the tutor owns it · pasting work: privacy or IP, approved tool, no names · detector: bias or transparency, a reason to look · paid tool: equity, a licence for all'],
+    ['2. Policy folder', 'A DfE · B Jisc · C UNESCO · D QAA. Gaps: followed · practice · policy'],
+    ['3. Assessment', 'Weak: final report only, generic, silent on AI (not the word count). Redesign: level 2, 3 or 4; e.g. local business + process log + section in class + declaration'],
+    ['4. Notice board', 'Quiz: use (low risk) · grade: don\'t (judgement) · named marks: don\'t (data) · journal: don\'t (learning)'],
+    ['5. Flipchart', 'S: confident staff · W: briefs silent on AI · O: sector guidance · T: detector-beating tools'],
+    ['The case', 'Score proves nothing · mostly hers · invite to talk · no misconduct, rewrite in class · scores never decide, AI level on every brief, teach acknowledgement'],
+];
   const menu = {
     live: true,
     draw(x, ui, w, h) {

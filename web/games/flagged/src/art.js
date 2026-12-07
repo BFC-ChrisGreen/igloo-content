@@ -116,7 +116,7 @@ export function drawNotice(x, w, h, done = {}) {
   fitT(x, 'SHOULD AI BE USED HERE?', w / 2, 78, w * 0.48, 40, TEALD, 800, 'center');
   fitT(x, 'decide, and say why', w / 2, 122, w * 0.3, 28, CORAL, 400, 'center', HAND);
   D.CARDS.forEach(([q], i) => {
-    const c = i % 4, r = Math.floor(i / 4), cw = (w - 120) / 4, chh = (h - 220) / 2;
+    const nc = D.CARDS.length <= 4 ? 2 : 4, c = i % nc, r = Math.floor(i / nc), cw = (w - 120) / nc, chh = (h - 220) / 2;
     const X = 60 + c * cw + (R() - 0.5) * 14, Y = 180 + r * chh + (R() - 0.5) * 12;
     x.save(); x.translate(X + cw / 2, Y + chh / 2); x.rotate((R() - 0.5) * 0.07);
     x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(-cw / 2 + 22, -chh / 2 + 22, cw - 30, chh - 30);

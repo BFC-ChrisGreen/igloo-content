@@ -22,7 +22,7 @@
     { "id": "lockdown-hq", "title": "Lockdown: Head Office", "about": "Walk-round Lockdown: move round a whole office floor to stop a ransomware attack.", "length": "20 to 25 minutes" },
     { "id": "rainy-day", "title": "Rainy Day", "about": "Disaster recovery escape room: write Pour Decisions' recovery plan, then survive the storm night with it.", "length": "30 minutes",
       "guides": "docs/games/rainy-day" },
-    { "id": "flagged", "title": "Flagged", "about": "AI ethics escape room for FE and HE staff: the college's AI working group, then a learner's work flagged by a detector.", "length": "45 minutes",
+    { "id": "flagged", "title": "Flagged", "about": "AI ethics escape room for FE and HE staff: the college's AI working group, then a learner's work flagged by a detector.", "length": "20 minutes",
       "guides": "docs/games/flagged" },
     { "id": "final-draft", "title": "Final Draft", "about": "Level 6 dissertation escape room: rebuild Ellie's dissertation the night before her draft is due, then face the external examiner.", "length": "45 minutes",
       "guides": "docs/games/final-draft" }

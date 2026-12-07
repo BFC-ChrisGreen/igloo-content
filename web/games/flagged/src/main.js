@@ -26,7 +26,7 @@ const sfx = createAudio({
   listener: () => (DESKTOP ? (E.pView.yaw * 180) / Math.PI : PREVIEW ? (-E.pView.yaw * 180) / Math.PI : (CFG.yaw * 180) / Math.PI),
   subtitle: (who, text, secs) => subs.show(who, text, secs),
 });
-const G = createGame(parseFloat(q.get('time')) || 45);
+const G = createGame(parseFloat(q.get('time')) || 20);
 const showCursor = q.get('cursor') !== '0';
 E.shared.floorSpin.value = q.get('floorspin') === '1' ? 1 : 0;
 
@@ -122,7 +122,7 @@ G.on('find', (k) => {
   setTimeout(() => sfx.speak(n === ORDER.length ? 'all' : 'st_' + k, { light: true }), 900);
 });
 // Jo checks in as time runs down (only during part 1, and only for times the game passes through)
-const CHECKINS = [[900, 't15'], [300, 't5']].filter(([s]) => s < G.total - 30);
+const CHECKINS = [[600, 't10'], [300, 't5']].filter(([s]) => s < G.total - 30);
 // the case: the clock moves on to Friday morning, the case file appears and the steps begin
 G.on('case', () => {
   ui.close(); room.showCase(); room.setTimerLabel('COMMITTEE MEETS IN');
@@ -194,12 +194,12 @@ window.__fg = {
 
 // ---------------------------------------------------------------- Igloo Remote: trackpad and facilitator screen on the Surface
 const __ANS = {
-  risk: 'Oversight · oversight · privacy · bias · bias · environment · equity (other fair answers accepted); mitigations: the human-led one each time',
-  policy: 'A DfE · B Jisc · C JCQ · D UNESCO · E QAA · F AIAS · followed, practice, practice, policy, policy',
-  assess: 'Weak: final only, generic, unsupervised, silent on AI · level 2-4 · local + process + in-class section + declaration',
-  cards: "Quiz use · grade don't · safeguarding don't · feedback with checks · named marks don't · journal don't · accessible use · summary use",
-  swot: 'S staff, tool · W briefs, inconsistency · O guidance, employers · T bypass tools, fast change',
-  case: 'Score proves nothing · evidence · mostly hers · invite · no misconduct, rewrite · explain · scores never decide',
+  risk: 'Feedback oversight · pasting privacy · detector bias · paid tool equity (second answers accepted); mitigations: the human-led one each time',
+  policy: 'A DfE · B Jisc · C UNESCO · D QAA · followed, practice, policy',
+  assess: 'Weak: final only, generic, silent on AI · level 2-4 · local + process + in-class section + declaration',
+  cards: "Quiz use · grade don't · named marks don't · journal don't",
+  swot: 'S staff · W briefs · O guidance · T bypass tools',
+  case: 'Score proves nothing · mostly hers · invite · no misconduct, rewrite · scores never decide',
 };
 connectRemote(E, { id: 'flagged', title: 'Flagged', chime: () => sfx.click(),
   state() {

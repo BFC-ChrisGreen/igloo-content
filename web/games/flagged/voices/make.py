@@ -17,7 +17,7 @@ apps = open('src/apps.js').read()
 data = open('src/data.js').read()
 VM = re.search(r'const VOICEMAIL = "((?:[^"\\]|\\.)*)"', apps).group(1).replace("\\'", "'")
 CASE = re.findall(r"\{ id: '(c\d)', at: '[^']*', who: '([^']*)', role: '[^']*', voice: '[^']*', exhibit: '[^']*',\s*say: \"((?:[^\"\\\\]|\\\\.)*)\"", data)
-assert len(CASE) == 7, CASE
+assert len(CASE) == 5, CASE
 L = [
     ('voicemail', 'Jo', VM),
     ('st_risk', 'Jo', "Seven uses, seven risks, and something we can actually do about each one. That's a risk map the committee can use."),
@@ -26,7 +26,7 @@ L = [
     ('st_cards', 'Jo', "Every decision has a reason. That's the professional judgement the committee wants to see."),
     ('st_swot', 'Jo', "A clear SWOT. The briefs really are our biggest weakness, aren't they."),
     ('all', 'Jo', "That's all five. Sign off the notes on my laptop, and I'll leave you the case file."),
-    ('t15', 'Jo', "Fifteen minutes until the committee. How are the notes coming along?"),
+    ('t10', 'Jo', "Ten minutes until the committee. How are the notes coming along?"),
     ('t5', 'Jo', "Five minutes. The committee is gathering."),
     ('case', 'Jo', "It's Friday morning. The committee meets at twelve, and Daria's case file is on my desk. Let's get this right."),
     *[(i, who, text.replace('\\"', '"')) for i, who, text in CASE],
