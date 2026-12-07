@@ -40,7 +40,7 @@ The launcher with every game is published at **[https://bfc-chrisgreen.github.io
 | Cleared for Upload | spotting what's safe to post online | `docs/games/cleared-for-upload/` (tutor guide) |
 | Four Corners | data analytics escape room (Pour Decisions data pack) | `docs/games/four-corners/` (tutor guide) |
 | Lockdown: Head Office | cyber escape room you walk round (click to walk, Surface movement pad) | `docs/games/lockdown-hq/` (facilitator notes) |
-| Rainy Day | disaster recovery escape room: write Pour Decisions' plan, then use it through a storm night (Level 3) | `docs/games/rainy-day/` (facilitator notes) |
+| Rainy Day | disaster recovery escape room: write Pour Decisions' plan, then use it through a storm night (Level 3) | `docs/games/rainy-day/` (tutor pack, facilitator notes) |
 
 Build: `cd web && npm install && npm run build`. Refresh `Built-Games/` with `npm run package`. Output is `web/games/<game>/dist/<game>.html` (most games also build a `<game>-desktop.html` for laptops and classrooms).
 
