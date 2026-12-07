@@ -22,6 +22,7 @@ Ready-to-run copies of every web game in this repo. Each `.html` file is a compl
 | [Cleared for Upload](cleared-for-upload.html) | Aerospace software quality escape room (apprenticeship KSBs K12, K15, S11). | 30 minutes | tutor guide in `Tutor guides/` |
 | [Four Corners](four-corners.html) | Data analytics escape room in the Pour Decisions café, using the real data pack. | 30 minutes | tutor guide in `Tutor guides/` |
 | [Lockdown: Head Office](lockdown-hq.html) | Walk-round Lockdown: move round a whole office floor to stop a ransomware attack. | 20 to 25 minutes | – |
+| [Rainy Day](rainy-day.html) | Disaster recovery escape room: write Pour Decisions' recovery plan, then survive the storm night with it. | 30 minutes | tutor guide in `Tutor guides/` |
 
 ## Play online
 
