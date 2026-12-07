@@ -42,6 +42,7 @@ The launcher with every game is published at **[https://bfc-chrisgreen.github.io
 | Lockdown: Head Office | cyber escape room you walk round (click to walk, Surface movement pad) | `docs/games/lockdown-hq/` (facilitator notes) |
 | Rainy Day | disaster recovery escape room: write Pour Decisions' plan, then use it through a storm night (Level 3) | `docs/games/rainy-day/` (tutor pack, facilitator notes) |
 | Flagged | AI ethics, integrity, policy and professional judgement escape room for FE and HE staff: a college's AI working group, then a learner flagged by a detector (45 min) | `docs/games/flagged/` (tutor pack, facilitator notes) |
+| Final Draft | Level 6 dissertation escape room: the whole process, from ethics form to poster event, through one fictional student's project (45 min) | `docs/games/final-draft/` (facilitator notes) |
 
 Build: `cd web && npm install && npm run build`. Refresh `Built-Games/` with `npm run package`. Output is `web/games/<game>/dist/<game>.html` (most games also build a `<game>-desktop.html` for laptops and classrooms).
 

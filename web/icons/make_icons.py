@@ -558,6 +558,25 @@ def flagged():
 ICONS['flagged'] = flagged
 
 
+def finaldraft():
+    # a dissertation in red pen, with the 10am deadline on a clock
+    defs = radial('bg', '#3a4a86', '#0d1124', cy='35%') + """
+    <linearGradient id="pap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset="1" stop-color="#dfe2ea"/></linearGradient>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    back = '<g transform="rotate(7 520 400)"><rect x="300" y="130" width="400" height="520" rx="12" fill="#c9cfe0"/></g>'
+    paper = '<g transform="rotate(-5 470 400)"><rect x="240" y="120" width="420" height="540" rx="14" fill="url(#pap)"/>' + \
+        '<rect x="290" y="170" width="230" height="22" rx="8" fill="#33406a"/>' + \
+        ''.join(f'<rect x="290" y="{y}" width="{w}" height="14" rx="7" fill="#a8b2c8"/>' for y, w in [(230, 300), (262, 270), (294, 310), (326, 220), (380, 300), (412, 280), (444, 300), (498, 260), (530, 300), (562, 200)]) + \
+        '<path d="M300 405 Q420 395 590 420" stroke="#d63a2f" stroke-width="9" fill="none" stroke-linecap="round"/>' + \
+        '<path d="M520 540 l26 30 l52 -70" stroke="#d63a2f" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>'
+    clock = '<circle cx="770" cy="520" r="118" fill="#fff" stroke="#e36414" stroke-width="16"/>' + \
+        ''.join(f'<rect x="766" y="414" width="8" height="22" fill="#33406a" transform="rotate({a} 770 520)"/>' for a in range(0, 360, 30)) + \
+        '<path d="M770 520 L712 487" stroke="#33406a" stroke-width="14" stroke-linecap="round"/><path d="M770 520 L770 432" stroke="#33406a" stroke-width="10" stroke-linecap="round"/><circle cx="770" cy="520" r="12" fill="#e36414"/>'
+    body = back + paper + clock
+    return tile(defs, bg, body, 'FINAL DRAFT', 'DISSERTATION ESCAPE ROOM', title_fill='#f6f1e7', glow='#6b7fe0', tag_fill='#c3cbf0', title_size=140)
+ICONS['final-draft'] = finaldraft
+
+
 # ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
 # A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber
 # as the chosen game, with a play button in the middle.
