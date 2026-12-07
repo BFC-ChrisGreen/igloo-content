@@ -19,6 +19,8 @@
       "guides": "docs/games/cleared-for-upload" },
     { "id": "four-corners", "title": "Four Corners", "about": "Data analytics escape room in the Pour Decisions café, using the real data pack.", "length": "30 minutes",
       "guides": "docs/games/four-corners" },
-    { "id": "lockdown-hq", "title": "Lockdown: Head Office", "about": "Walk-round Lockdown: move round a whole office floor to stop a ransomware attack.", "length": "20 to 25 minutes" }
+    { "id": "lockdown-hq", "title": "Lockdown: Head Office", "about": "Walk-round Lockdown: move round a whole office floor to stop a ransomware attack.", "length": "20 to 25 minutes" },
+    { "id": "rainy-day", "title": "Rainy Day", "about": "Disaster recovery escape room: write Pour Decisions' recovery plan, then survive the storm night with it.", "length": "30 minutes",
+      "guides": "docs/games/rainy-day" }
   ]
 }

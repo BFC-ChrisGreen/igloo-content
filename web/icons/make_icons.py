@@ -515,6 +515,33 @@ ICONS['lockdown-hq'] = lockdownhq
 
 
 
+# ---------------------------------------------------------------- RAINY DAY: a coffee cup under an umbrella in the storm
+def rainyday():
+    defs = radial('bg', '#1d3a52', '#070d14', cy='35%') + """
+    <linearGradient id="umb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0773f"/><stop offset="1" stop-color="#a8452a"/></linearGradient>
+    <radialGradient id="cupc" cx="50%" cy="40%"><stop offset="0" stop-color="#fbf6ec"/><stop offset="1" stop-color="#d9cbb2"/></radialGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6f8f"/><stop offset="1" stop-color="#123447"/></linearGradient>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    import random
+    R = random.Random(7)
+    rain = ''.join(f'<line x1="{x0}" y1="{y0}" x2="{x0 - 18}" y2="{y0 + 60}" stroke="#9fc8e8" stroke-opacity="{0.25 + R.random() * 0.35:.2f}" stroke-width="4" stroke-linecap="round"/>'
+                   for x0, y0 in [(R.randint(20, 1000), R.randint(-20, 640)) for _ in range(70)] if not (300 < x0 < 740 and 150 < y0 < 600))
+    bolt = '<path d="M820 70 L760 210 L815 205 L770 330 L880 170 L825 175 L870 70 Z" fill="#ffe27a" opacity="0.9"/>'
+    cx = 512
+    umbrella = f"""<path d="M{cx - 290} 330 Q{cx} 70 {cx + 290} 330 Q{cx + 218} 300 {cx + 145} 330 Q{cx + 72} 300 {cx} 330 Q{cx - 72} 300 {cx - 145} 330 Q{cx - 218} 300 {cx - 290} 330 Z" fill="url(#umb)"/>
+    <path d="M{cx} 330 Q{cx - 70} 200 {cx} 118 M{cx} 330 Q{cx + 70} 200 {cx} 118" stroke="#7a2f1c" stroke-width="5" fill="none" opacity="0.6"/>
+    <rect x="{cx - 6}" y="100" width="12" height="24" rx="5" fill="#2e211a"/>
+    <path d="M{cx} 330 V470" stroke="#2e211a" stroke-width="12" stroke-linecap="round"/>"""
+    cup = f"""<path d="M{cx - 120} 470 H{cx + 120} L{cx + 100} 600 Q{cx} 630 {cx - 100} 600 Z" fill="url(#cupc)"/>
+    <path d="M{cx + 115} 495 q70 0 66 45 q-4 40 -78 34" fill="none" stroke="#f3ebdc" stroke-width="22" stroke-linecap="round"/>
+    <ellipse cx="{cx}" cy="470" rx="120" ry="22" fill="#6b3c1e"/>
+    <path d="M{cx} 520 c-16 22 -22 34 -22 46 a22 22 0 0 0 44 0 c0 -12 -6 -24 -22 -46 z" fill="#2e211a"/>"""
+    waves = f'<path d="M0 640 Q128 600 256 640 T512 640 T768 640 T1024 640 V{S} H0 Z" fill="url(#sea)" opacity="0.9"/>'
+    body = rain + bolt + umbrella + cup + waves
+    return tile(defs, bg, body, 'RAINY DAY', 'DISASTER RECOVERY ESCAPE ROOM', title_fill='#f3ebdc', glow='#3b82f6', tag_fill='#9fc8e8', title_size=150)
+ICONS['rainy-day'] = rainyday
+
+
 # ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
 # A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber
 # as the chosen game, with a play button in the middle.
