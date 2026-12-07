@@ -542,6 +542,22 @@ def rainyday():
 ICONS['rainy-day'] = rainyday
 
 
+def flagged():
+    # a learner's draft on the desk, a red flag planted in it, and a scale balancing a score against evidence
+    defs = radial('bg', '#155e6e', '#061a20', cy='35%') + """
+    <linearGradient id="pap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset="1" stop-color="#dfe4e2"/></linearGradient>
+    <linearGradient id="flg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f07a30"/><stop offset="1" stop-color="#b9461a"/></linearGradient>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    paper = '<g transform="rotate(-6 470 400)"><rect x="250" y="120" width="420" height="540" rx="14" fill="url(#pap)"/>' + \
+        ''.join(f'<rect x="300" y="{y}" width="{w}" height="16" rx="8" fill="#9fb3b8" opacity="0.8"/>' for y, w in [(190, 260), (240, 320), (275, 300), (310, 320), (345, 250), (400, 320), (435, 290), (470, 320), (505, 220), (560, 300), (595, 260)]) + \
+        '<rect x="292" y="392" width="336" height="128" rx="10" fill="#e36414" opacity="0.18"/></g>'
+    flag = '<path d="M640 610 L640 170" stroke="#2a3a40" stroke-width="16" stroke-linecap="round"/><path d="M646 175 Q740 140 830 180 Q760 225 830 270 Q740 235 646 262 Z" fill="url(#flg)"/>'
+    stamp = '<g transform="rotate(10 760 470)"><circle cx="760" cy="470" r="92" fill="none" stroke="#e36414" stroke-width="10"/><text x="760" y="492" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="66" fill="#e36414">87%</text></g>'
+    body = paper + flag + stamp
+    return tile(defs, bg, body, 'FLAGGED', 'AI ETHICS ESCAPE ROOM', title_fill='#f6f1e7', glow='#e36414', tag_fill='#9fd6dc', title_size=160)
+ICONS['flagged'] = flagged
+
+
 # ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
 # A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber
 # as the chosen game, with a play button in the middle.
