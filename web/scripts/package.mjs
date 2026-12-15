@@ -41,6 +41,7 @@ for (const g of games) {
   }
 }
 if (!put('web/launcher/dist/index.html', '.')) warn.push('  -> build the launcher first (cd web && npm run build)');
+put('web/launcher/dist/index.html', '.', 'launcher.html');
 put('tools/igloo-remote/Igloo Remote.exe', 'Igloo Remote');
 put('tools/igloo-remote/USER-GUIDE.txt', 'Igloo Remote', 'README.txt');
 // the launcher's own icon and the Igloo Games logo

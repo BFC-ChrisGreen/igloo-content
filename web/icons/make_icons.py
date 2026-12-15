@@ -577,6 +577,39 @@ def finaldraft():
 ICONS['final-draft'] = finaldraft
 
 
+# ---------------------------------------------------------------- THE GRID: two racers on a continuous neon track
+def thegrid():
+    defs = radial('bg', '#142845', '#060912') + """
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#060912" stop-opacity="0"/>
+      <stop offset="1" stop-color="#060912"/>
+    </linearGradient>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    grid = ''.join(f'<path d="M0 {y} l1024 512 M0 {y} l1024 -512" fill="none" stroke="#7398cb" stroke-width="3" opacity=".25"/>'
+                   for y in range(-512, 1400, 80))
+
+    def racer(colour, route, x, y, turn, scale):
+        return f"""<g stroke="{colour}" fill="none" stroke-linejoin="round">
+          <path d="{route}" stroke-width="76" opacity=".52" filter="url(#soft)"/>
+          <path d="{route}" stroke-width="36"/>
+          <path d="{route}" stroke-width="11" stroke="white"/>
+          <g transform="translate({x} {y}) rotate({turn}) scale({scale})">
+            <path d="M155 0 L-98 88 L-56 0 L-98 -88 Z" fill="{colour}" stroke-width="13" filter="url(#soft)"/>
+            <path d="M155 0 L-98 88 L-56 0 L-98 -88 Z" fill="{colour}" stroke="white" stroke-width="7"/>
+            <path d="M133 0 L-87 61 L-65 32 L-18 0 L-65 -32 L-87 -61 Z" fill="#091226" stroke-width="3"/>
+            <path d="M83 0 L-16 17 L-40 0 L-16 -17 Z" fill="#5682ae" stroke="#091226" stroke-width="6"/>
+            <path d="M67 0 L-16 -13 L-33 -2 Z" fill="white" stroke="none"/>
+            <path d="M-175 -41 L-98 -41 M-212 41 L-113 41" stroke-width="9"/>
+          </g>
+        </g>"""
+
+    body = grid + racer('#19e4ff', 'M1100 50 L780 210 530 85 326 187', 326, 187, 153.435, .88)
+    body += racer('#c4ff39', 'M-60 360 L180 480 338 401 568 516 763 418', 763, 418, -26.565, 1.15)
+    body += '<rect y="550" width="1024" height="180" fill="url(#fade)"/>'
+    return tile(defs, bg, body, 'THE GRID', 'LIGHT TRAIL SURVIVAL', title_fill='#c4ff39', glow='#75a923', tag_fill='#bcf4ff', title_size=170)
+ICONS['the-grid'] = thegrid
+
+
 # ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
 # A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber
 # as the chosen game, with a play button in the middle.

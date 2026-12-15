@@ -25,6 +25,7 @@ Ready-to-run copies of every web game in this repo. Each `.html` file is a compl
 | [Rainy Day](rainy-day.html) | Disaster recovery escape room: write Pour Decisions' recovery plan, then survive the storm night with it. | 30 minutes | tutor guide in `Tutor guides/` |
 | [Flagged](flagged.html) | AI ethics escape room for FE and HE staff: the college's AI working group, then a learner's work flagged by a detector. | 20 minutes | tutor guide in `Tutor guides/` |
 | [Final Draft](final-draft.html) | Level 6 dissertation escape room: rebuild Ellie's dissertation the night before her draft is due, then face the external examiner. | 45 minutes | tutor guide in `Tutor guides/` |
+| [The Grid](the-grid.html) | Steer a neon racer round the Igloo. Cut off your rivals and avoid every trail, including your own. | 1 to 3 minutes a round | – |
 
 ## Play online
 
