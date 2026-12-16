@@ -27,6 +27,8 @@
     { "id": "final-draft", "title": "Final Draft", "about": "Level 6 dissertation escape room: rebuild Ellie's dissertation the night before her draft is due, then face the external examiner.", "length": "45 minutes",
       "guides": "docs/games/final-draft" },
     { "id": "the-grid", "title": "The Grid", "about": "Steer a neon racer round the Igloo. Cut off your rivals and avoid every trail, including your own.", "length": "1 to 3 minutes a round" },
-    { "id": "fruit-frenzy", "title": "Fruit Frenzy 360°", "about": "Slice flying fruit with a flick of your wrist. Join by phone or play solo.", "length": "90 seconds a round" }
+    { "id": "fruit-frenzy", "title": "Fruit Frenzy 360°", "about": "Slice flying fruit with a flick of your wrist. Join by phone or play solo.", "length": "90 seconds a round" },
+    { "id": "neon-shift", "title": "Neon Shift", "about": "Phone party game for 2 to 6: keep a cyberpunk city's lights on by shouting orders across the room.", "length": "10 minutes",
+      "guides": "docs/games/neon-shift" }
   ]
 }

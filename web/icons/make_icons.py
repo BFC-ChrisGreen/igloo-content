@@ -623,6 +623,39 @@ def fruit_frenzy():
 ICONS['fruit-frenzy'] = fruit_frenzy
 
 
+def neonshift():
+    # a cyberpunk skyline at night: lit windows, a pink glow behind the towers, rain and a flying car
+    import random
+    R = random.Random(42)
+    defs = radial('bg', '#5a1a6e', '#0b0518', cy='58%', r='70%') + """
+    <linearGradient id="glowsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3fa4"/><stop offset="1" stop-color="#ffb02e"/></linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    sun = '<circle cx="512" cy="430" r="190" fill="url(#glowsun)" opacity="0.85" filter="url(#soft)"/><circle cx="512" cy="430" r="150" fill="url(#glowsun)"/>' + \
+        ''.join(f'<rect x="300" y="{y}" width="424" height="{h}" fill="#1a0826"/>' for y, h in [(440, 8), (470, 12), (500, 16), (530, 20), (560, 26)])
+    towers = ''
+    x = 60
+    while x < 964:
+        w = R.randint(60, 120); h = R.randint(220, 470); top = 760 - h
+        towers += f'<rect x="{x}" y="{top}" width="{w}" height="{h + 10}" fill="#120a24" stroke="#29e0ff" stroke-opacity="0.35" stroke-width="2"/>'
+        for wy in range(top + 18, 740, 26):
+            for wx in range(x + 10, x + w - 14, 20):
+                if R.random() < 0.45:
+                    c = R.choice(['#ffcf8a', '#8fe3ff', '#ff8fe0', '#ffcf8a'])
+                    towers += f'<rect x="{wx}" y="{wy}" width="10" height="12" fill="{c}" opacity="{R.choice([0.65, 0.9, 1])}"/>'
+        x += w + R.randint(4, 18)
+    sign = '<rect x="140" y="520" width="150" height="46" rx="6" fill="none" stroke="#ff3fa4" stroke-width="5"/><rect x="740" y="470" width="46" height="130" rx="6" fill="none" stroke="#29e0ff" stroke-width="5"/>'
+    car = '<rect x="610" y="300" width="70" height="14" rx="7" fill="#29e0ff"/><rect x="560" y="304" width="44" height="6" rx="3" fill="#29e0ff" opacity="0.4"/>'
+    rain = ''.join(f'<line x1="{R.randint(0, 1024)}" y1="{y}" x2="{0}" y2="0" stroke="#bcd0ff" stroke-opacity="0.18" stroke-width="2"/>'.replace('x2="0" y2="0"', '') for y in [])
+    for _ in range(70):
+        rx, ry = R.randint(0, 1024), R.randint(0, 760)
+        rain += f'<line x1="{rx}" y1="{ry}" x2="{rx - 8}" y2="{ry + 40}" stroke="#c8d6ff" stroke-opacity="0.22" stroke-width="2"/>'
+    ground = '<rect x="0" y="758" width="1024" height="266" fill="#0b0518"/><rect x="0" y="756" width="1024" height="5" fill="#ff3fa4"/>'
+    body = sun + towers + sign + car + rain + ground
+    return tile(defs, bg, body, 'NEON SHIFT', 'PHONE PARTY GAME', title_fill='#ffffff', glow='#ff3fa4', tag_fill='#7ff0ff', title_size=150)
+ICONS['neon-shift'] = neonshift
+
+
 # ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
 # A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber
 # as the chosen game, with a play button in the middle.

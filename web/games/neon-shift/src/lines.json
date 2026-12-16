@@ -1,0 +1,22 @@
+{
+ "who": "City Control",
+ "lines": {
+  "intro": "Good evening, night crew. This is City Control. Tonight the whole city runs on your systems. Orders will pop up on your phones, but the controls are usually on someone else's. So shout them out! Keep the lights on.",
+  "intro_solo": "Good evening. This is City Control. You're running three stations tonight. Orders appear on the wall. Find the right control and hit it before the timer runs out.",
+  "shift1": "Shift one. A quiet night in the city. Let's keep it that way.",
+  "shift2": "Shift two. Rush hour. Orders are coming in faster.",
+  "shift3": "Shift three. A storm is rolling in. Hold on to your coffee.",
+  "inc_blackout": "Incident! A whole district has lost power. Big buttons, in the order on the wall. Go!",
+  "inc_ransom": "Incident! Ransomware is locking up a district. Big buttons, in the order on the wall. Go!",
+  "inc_flood": "Incident! A flood of fake traffic is hitting the city. Big buttons, in the order on the wall. Go!",
+  "inc_fire": "Incident! There's a fire in a data centre. Big buttons, in the order on the wall. Go!",
+  "inc_update": "Incident! A broken update has crashed a district. Big buttons, in the order on the wall. Go!",
+  "inc_split": "Incident! Two copies of the city's records disagree. Big buttons, in the order on the wall. Go!",
+  "cleared": "Incident cleared. Lights back on. Nice work, crew.",
+  "failed": "Incident failed. That district is in the dark.",
+  "r_legend": "End of the night. Neon legends! The city never even noticed.",
+  "r_savers": "End of the night. City savers. A few flickers, but the lights stayed on.",
+  "r_just": "End of the night. You just about made it. Somebody get the coffee.",
+  "r_out": "End of the night. Lights out. Same time tomorrow?"
+ }
+}
