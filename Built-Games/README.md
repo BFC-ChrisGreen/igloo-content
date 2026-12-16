@@ -26,6 +26,7 @@ Ready-to-run copies of every web game in this repo. Each `.html` file is a compl
 | [Flagged](flagged.html) | AI ethics escape room for FE and HE staff: the college's AI working group, then a learner's work flagged by a detector. | 20 minutes | tutor guide in `Tutor guides/` |
 | [Final Draft](final-draft.html) | Level 6 dissertation escape room: rebuild Ellie's dissertation the night before her draft is due, then face the external examiner. | 45 minutes | tutor guide in `Tutor guides/` |
 | [The Grid](the-grid.html) | Steer a neon racer round the Igloo. Cut off your rivals and avoid every trail, including your own. | 1 to 3 minutes a round | – |
+| [Fruit Frenzy 360°](fruit-frenzy.html) | Slice flying fruit with a flick of your wrist. Join by phone or play solo. | 90 seconds a round | – |
 
 ## Play online
 
