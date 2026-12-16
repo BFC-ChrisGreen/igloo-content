@@ -1,1 +1,1 @@
-# Optional HTTPS Railway origin without a trailing slash
+https://igloo-multiplayer-production.up.railway.app
