@@ -37,6 +37,15 @@ A new game is not finished until it is in the launcher and on the website. The `
 - In-world monitors mirror their app by drawing the same app into a smaller canvas (stub ui) every ~0.5 s.
 - Audio: synthesised WebAudio beeps; unlock on first click.
 
+## Phone controllers (QR multiplayer)
+Players can join a game on their phones by scanning a QR code on the wall. The service is `multiplayer/` in this repo, deployed on Railway; `multiplayer/README.md` is the protocol reference. Read it, and copy the pattern in `web/games/fruit-frenzy/src/main.js`.
+- **Who does what:** the Igloo page is the host and runs all the rules, timing and scoring. The server only makes rooms and QR codes, admits players and relays their input. Phones get a generic controller page from the server, so a new game usually needs no phone code.
+- **Controller types:** `buttons` (1 to 8 labelled buttons; per-player team, role, buttons, hint and score set by the host with `{"type":"player",…}`), `motion` (tilt pointer: `{type:'motion',id,x,y,slice}` with x and y from 0 to 1), and `the-grid` (server simulation, only for The Grid). A new controller type means a module in `multiplayer/games/`, registered in `server.js`, plus its phone view; prefer `buttons` or `motion` where they fit.
+- **Flow:** connect `wss://<railway origin>/ws` → send `{"type":"host","game":"buttons","title":…,"buttons":[…]}` → show `qrUrl` and the room code in a lobby with the roster from `state` messages → `start` → handle `input` (or `motion`) messages → `finish` → `lobby` for the next round. Rejoin after a dropped connection with the same `room` and `token` (kept in sessionStorage).
+- **Rules learned so far:** the display must be served from GitHub Pages (the server refuses `file://` displays); always offer a solo or mouse mode when there's no server; admission closes when a round starts; up to 40 players a room (8 for motion); nicknames only, no accounts; rooms vanish on a Railway redeploy, so never push `multiplayer/` changes during a session.
+- **Lobby on the wall:** QR big enough to scan from across the room (within the -20° to +20° band, never on the floor), the room code beside it, the joined names, and a Start button the facilitator clicks from the Surface.
+- **Testing:** run the service locally (`cd multiplayer && npm ci && npm start`, port 3000, or 3814 for the Fruit Frenzy `?test` route) and drive phones from Playwright pages or plain `ws` clients; `multiplayer/server.test.js` shows how.
+
 ## Text must fit its container
 - Use a `fitT` helper that shrinks the font until the text fits a max width, for every button label, sign, sticky note and single-line label. Use wrapping for paragraphs, and lay out stacked items from measured line counts, not fixed spacing.
 - Before delivering, run an audit: monkeypatch `fillText` to log any text extending past its canvas, and render every panel/texture to PNG contact sheets and look at them.
