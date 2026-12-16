@@ -682,6 +682,26 @@ def backdoor():
 ICONS['backdoor'] = backdoor
 
 
+def duskmarch():
+    # golden-hour sky, a low sun on the horizon and a rider silhouetted on a ridge
+    defs = """<linearGradient id="dmsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1448"/><stop offset="0.45" stop-color="#a8406a"/><stop offset="0.72" stop-color="#f08a3a"/><stop offset="0.82" stop-color="#ffd27a"/></linearGradient>
+    <radialGradient id="dmsun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff4c8"/><stop offset="0.5" stop-color="#ffc85a"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient>
+    <filter id="dmsoft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#dmsky)"/>'
+    sun = '<circle cx="640" cy="640" r="260" fill="url(#dmsun)" opacity="0.8"/><circle cx="640" cy="640" r="110" fill="#fff0c0"/>'
+    hills = ('<path d="M0 620 Q180 560 360 610 T720 590 T1024 600 L1024 1024 L0 1024 Z" fill="#5a2a4e" opacity="0.85"/>'
+             '<path d="M0 700 Q260 640 520 690 Q760 735 1024 680 L1024 1024 L0 1024 Z" fill="#2a1226"/>')
+    # rider on a horse (silhouette), sword raised
+    rider = ('<g fill="#140812" transform="translate(300 520)">'
+             '<path d="M40 150 Q60 110 130 108 L230 104 Q262 70 290 74 Q312 76 316 98 L296 104 Q280 112 268 134 L262 160 L280 250 L262 252 L240 176 L160 180 L140 252 L122 252 L128 176 Q86 176 70 160 L54 250 L36 250 L46 170 Z"/>'
+             '<path d="M150 108 L156 40 Q160 18 182 18 Q200 20 198 40 L196 106 Z"/>'
+             '<circle cx="180" cy="0" r="22"/>'
+             '<path d="M196 40 L268 -86 L278 -80 L208 46 Z" fill="#fff0c0"/>'
+             '<path d="M150 60 Q100 70 80 120 L150 100 Z" fill="#7a1420"/></g>')
+    return tile(defs, bg, sun + hills + rider, 'DUSKMARCH', 'TRADE BEFORE NIGHTFALL', title_fill='#fff4d8', glow='#ff9a3a', tag_fill='#ffd27a', title_size=140)
+ICONS['duskmarch'] = duskmarch
+
+
 # ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
 # A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber
 # as the chosen game, with a play button in the middle.

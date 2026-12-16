@@ -31,6 +31,8 @@
     { "id": "neon-shift", "title": "Neon Shift", "about": "Phone party game for 2 to 6: keep a cyberpunk city's lights on by shouting orders across the room.", "length": "10 minutes",
       "guides": "docs/games/neon-shift" },
     { "id": "backdoor", "title": "BACKDOOR", "about": "Phone heist for two: the thief sneaks through a neon tower on the wall while the hacker runs the cameras, lasers and locks from a phone.", "length": "15 minutes",
-      "guides": "docs/games/backdoor" }
+      "guides": "docs/games/backdoor" },
+    { "id": "duskmarch", "title": "Duskmarch", "about": "Open-world fantasy trading adventure: sword fights, a horse and three towns. Buy crates where they're made and sell them far away to earn 15,000 silver before nightfall. Teaches profit, margin, supply and demand.", "length": "15 minutes",
+      "guides": "docs/games/duskmarch" }
   ]
 }
