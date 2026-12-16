@@ -21,6 +21,21 @@ let host=DOMAIN;
 try{host=host||localStorage.getItem('grid-domain')}catch{}
 if(!/^https:\/\/[a-z0-9-]+\.up\.railway\.app$/.test(host))host='';
 if(['localhost','127.0.0.1'].includes(location.hostname)&&Q.has('test'))host='http://127.0.0.1:3814';
+el('link').hidden=!!host;
+el('link').onclick=()=>el('setup').hidden=false;
+el('cancel').onclick=()=>el('setup').hidden=true;
+const field=el('prefix');
+for(const letter of '1234567890qwertyuiopasdfghjklzxcvbnm-⌫'){
+ const b=document.createElement('button');b.textContent=letter;
+ b.onclick=()=>field.value=letter==='⌫'?field.value.slice(0,-1):(field.value+letter).slice(0,63);
+ el('keys').append(b);
+}
+el('save').onclick=()=>{
+ const prefix=field.value.trim().toLowerCase().replace(/^https:\/\//,'').replace(/\.up\.railway\.app\/?$/,'');
+ if(!/^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/.test(prefix)){field.style.borderColor='red';return}
+ try{localStorage.setItem('grid-domain','https://'+prefix+'.up.railway.app');location.reload()}
+ catch{field.placeholder='Storage unavailable'}
+};
 let ws,room='',token='',online=false,people=[],players=[],phase='lobby',solo=false,seconds=0,previous=0,elapsed=0,priorPhase,gyro=false;
 const send=msg=>{if(ws?.readyState===1)ws.send(JSON.stringify(msg))};
 function lobby(){
@@ -41,7 +56,7 @@ function connect(){
   const m=JSON.parse(e.data);
   if(m.type==='hosted'){
    if(room&&room!==m.room&&!solo)menu();
-   online=true;room=m.room;token=m.token;
+   online=true;el('link').hidden=true;room=m.room;token=m.token;
    el('qr').src=m.qrUrl;el('code').textContent=room;lobby();
   }
   if(m.type==='state'){
@@ -53,7 +68,7 @@ function connect(){
   if(m.type==='error'){if(!solo)menu();el('note').textContent=m.message}
  };
  ws.onclose=()=>{
-  online=false;people=[];
+  online=false;el('link').hidden=false;people=[];
   if(!solo&&['playing','count'].includes(phase))freeze();
   lobby();setTimeout(connect,2400);
  };

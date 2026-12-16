@@ -3,7 +3,7 @@
 <style>
 @font-face{font-family:F;src:url(FONTSRC)}
 *{box-sizing:border-box} [hidden]{display:none!important}
-body{margin:0;background:linear-gradient(#130c32,#ff637e 50%,#100e2b 70%);font:600 clamp(14px,1.45vw,22px) Arial;color:#fff;overflow:hidden}
+html{background:#100e2b}body{margin:0;height:100dvh;background:linear-gradient(#100923,#371755 39%,#1a0b35 61%,#09051f);font:600 clamp(14px,1.45vw,22px) Arial;color:#fff;overflow:hidden}
 main{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate}
 canvas{position:absolute;width:100%;height:100%;touch-action:none;z-index:-1}
 header,#hud,footer{display:flex;align-items:center;gap:.65em;position:absolute;top:3%;width:92%;justify-content:end}
@@ -51,10 +51,19 @@ footer{top:auto;bottom:3%;justify-content:center;text-align:center;font-size:.78
 #ff-touch{margin-top:1em}
 #recenter{font-size:.85em}
 @media(max-height:450px){h1{font-size:13vh}p{margin:.8em 0}#lobby{flex-direction:row}header{top:1%}header img{height:2em}#intro{max-width:57vw}}
+#setup{position:absolute;width:min(38em,96vw);box-shadow:0 0 0 100vw #0e042ae8;z-index:5}
+#prefix{width:62%;font:inherit;text-align:right;padding:.5em;border-radius:.4em;border:2px solid #fff;margin:.6em 0}
+#keys{display:grid;grid-template-columns:repeat(10,1fr);gap:.24em;margin:.6em 0}
+#keys button{padding:.36em 0;border-radius:.5em}
+#save{font-size:1em}
+.igloo #setup{width:39em}
+.igloo #setup h2{font-size:1.6em}
+.igloo #setup button{font-size:.9em}
+@media(max-width:540px){#full{display:none}#setup{font-size:13px}}
 </style>
 <body><main>
 <span hidden id="brand"></span><canvas id="screen"></canvas>
-<header id="head"><img alt="B&FC" src="BFCSRC"><button id="home" hidden>All games</button><button id="sound">Sound on</button><button id="full">Full screen</button></header>
+<header id="head"><img alt="B&FC" src="BFCSRC"><button id="home" hidden>All games</button><button id="sound">Sound on</button><button id="link" hidden>Link phones</button><button id="full">Full screen</button></header>
 <section id="lobby"><div id="intro"><small>360° &nbsp; • &nbsp; 90 SECOND ARCADE</small>
 <h1>FRUIT<br><span>FRENZY</span></h1>
 <p id="help">Sweep across the fruit to slice it.<br>Chain quick hits for up to 5× points.</p>
@@ -64,4 +73,8 @@ footer{top:auto;bottom:3%;justify-content:center;text-align:center;font-size:.78
 <div id="hud" hidden><span id="clock"></span><button hidden id="recenter">Recentre</button><button id="pause">Pause</button></div>
 <div id="cue" hidden></div>
 <article id="panel" hidden><h2 id="title"></h2><div id="ranking"></div><button id="again" class="go">Play again</button> <button id="back">Lobby</button></article>
-</main><script>/*CODE*/</script></body></html>
+<article id="setup" hidden><h2>Link phones</h2>
+<label for="prefix">Railway service domain</label><br>
+<input id="prefix" maxlength="80" autocapitalize="off" spellcheck="false" placeholder="igloo-multiplayer-production">.up.railway.app
+<div id="keys"></div><button id="cancel">Cancel</button> <button id="save" class="go">Connect</button>
+</article></main><script>/*CODE*/</script></body></html>
