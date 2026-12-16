@@ -67,11 +67,15 @@ const COMMON = /* glsl */`
 
 export function createEngine(opts = {}) {
   if (isNaN(CFG.bloom)) CFG.bloom = opts.bloom ?? 0.9;
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: ALPHA, premultipliedAlpha: true });
+  // preserveDrawingBuffer on the room output: the page only re-renders when something changes, and
+  // a host that copies the canvas outside our frame (Cube Engine's mirror windows, a WebView capture)
+  // must still read the last picture, not a cleared buffer
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: ALPHA, premultipliedAlpha: true, preserveDrawingBuffer: !PREVIEW && !DESKTOP });
   renderer.setPixelRatio(DESKTOP ? Math.min(devicePixelRatio || 1, 2) : 1);
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
+  renderer.domElement.dataset.cubeOutput = ''; // Cube Engine streams the canvas marked data-cube-output
   document.body.appendChild(renderer.domElement);
 
   const world = new THREE.Scene();
