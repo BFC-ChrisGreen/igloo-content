@@ -48,11 +48,12 @@ test('serves the display, controller, fonts, health and QR image', async t => {
   host.send({type:"host"});
   const {room} = await host.expect("hosted");
   assert.equal(await (await get('/health')).text(), 'ok');
-  for (const url of ['/', '/phone.html', '/kanit.woff2', '/mono.woff2']) {
+  for (const url of ['/', '/phone.html', '/panel.js', '/panel.css', '/kanit.woff2', '/mono.woff2']) {
     assert.equal((await get(url)).status, 200, url);
   }
   const qr = await get("/qr?room="+room);
   assert.equal(qr.headers.get('content-type'), 'image/png');
+  assert.equal(qr.headers.get('access-control-allow-origin'), '*');
   assert.equal(Buffer.from(await qr.arrayBuffer()).subarray(1,4).toString(), 'PNG');
   assert.equal((await get('/qr?room=invalid')).status,400);
   assert.equal((await get('/server.js')).status,404);
@@ -258,4 +259,50 @@ test('motion rooms route only valid, identified samples and respect pause', asyn
   await phone.expect('state',s=>!s.paused);
   phone.send({type:'input',x:.8,y:.3});
   assert.equal((await host.expect('motion')).x,.8);
+});
+
+test('panel rooms give each phone its own controls, order card and alert, and validate input', async t => {
+  const {connect}=await setup(t);
+  const [host,a,b]=await Promise.all([connect({origin:'https://bfc-chrisgreen.github.io'}),connect(),connect()]);
+  host.send({type:'host',game:'panel',title:'Neon Shift'});
+  const {room}=await host.expect('hosted');
+  a.send({type:'join',room,name:'Amy'}); b.send({type:'join',room,name:'Bo'});
+  const amy=await a.expect('joined'); const bo=await b.expect('joined');
+  await host.expect('state',s=>s.players.length===2);
+  host.send({type:'player',id:amy.id,role:'Network',theme:'#33ccff',controls:[
+    {id:'reboot',label:'Reboot router',kind:'button'},{id:'shield',label:'Shield',kind:'switch'},{id:'fans',label:'Fans',kind:'dial',max:4}],
+    card:{text:'Hit DEPLOY PATCH',secs:6,serial:1},alert:'warn'});
+  host.send({type:'player',id:bo.id,controls:[{id:'bad id!',label:'x',kind:'button'}]});
+  assert.match((await host.expect('error')).message,/controls/);
+  host.send({type:'player',id:bo.id,role:'Cloud',controls:[{id:'patch',label:'Deploy patch',kind:'button'}]});
+  host.send({type:'start'});
+  const sa=await a.expect('state',s=>s.phase==='playing'&&s.controls.length===3);
+  assert.equal(sa.card.text,'Hit DEPLOY PATCH'); assert.equal(sa.alert,'warn'); assert.equal(sa.theme,'#33ccff');
+  assert.equal(sa.controls[2].max,4);
+  const sb=await b.expect('state',s=>s.phase==='playing'&&s.controls.length===1);
+  assert.equal(sb.card,null);
+  assert.ok(!JSON.stringify(sb).includes('Reboot'));
+  // input: only your own controls, values clamped
+  b.send({type:'input',control:'reboot'});
+  b.send({type:'input',control:'patch',value:9});
+  assert.deepEqual(await host.expect('input'),{type:'input',id:bo.id,control:'patch',value:1,round:1});
+  a.send({type:'input',control:'fans',value:9});
+  assert.equal((await host.expect('input')).value,4);
+  a.send({type:'input',control:'shield',value:'on'});
+  a.send({type:'input',control:'shield',value:1});
+  const sw=await host.expect('input');
+  assert.equal(sw.control,'shield'); assert.equal(sw.value,1);
+  // values survive a reconnect
+  const back=await connect();
+  back.send({type:'join',room,token:amy.token});
+  await back.expect('joined');
+  const again=await back.expect('state');
+  assert.deepEqual(again.values,{shield:1,fans:4});
+  // status line, finish clears cards, lobby clears alerts
+  host.send({type:'status',text:'City stability 80%'});
+  assert.equal((await b.expect('state',s=>s.status)).status,'City stability 80%');
+  host.send({type:'finish'});
+  assert.equal((await back.expect('state',s=>s.phase==='results')).card,null);
+  host.send({type:'lobby'});
+  assert.equal((await back.expect('state',s=>s.phase==='lobby')).alert,'');
 });

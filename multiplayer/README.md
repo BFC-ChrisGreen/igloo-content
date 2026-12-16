@@ -49,6 +49,20 @@ The host receives a hosted message with room, token, qrUrl and joinUrl, followed
 
 The host receives `{"type":"input","id":"…","action":"Climb","round":1}`. The server assigns the identity from the connection and accepts only that player's current labels. Apply game-specific scoring and cooldowns in the display. Each phone gets its own role, controls and score. The display gets the full roster for a leaderboard.
 
+## Workstation panels (`panel`)
+
+For games where every phone is a different workstation (used by Neon Shift). Host with `{"type":"host","game":"panel","title":"…"}`; up to 6 phones. The display owns all the rules and sends each phone what to show:
+
+| Message | Effect |
+|---|---|
+| `{"type":"player","id":"…","role":"Network Engineer","theme":"#29e0ff","controls":[…],"values":{…},"card":{…},"alert":"warn","hint":"…","score":20}` | Any of these fields for one player. Send only what changed |
+| `controls` | Up to 8 of `{"id":"reboot","label":"Reboot Router","kind":"button"}`; kinds are `button`, `switch` (on/off), `dial` (0 to `max`, 2 to 6) and `big` (one huge button, for a big moment) |
+| `card` | `{"text":"Hit REBOOT ROUTER","secs":12,"serial":7,"kind":"order"}` shows an order with a draining bar. A new `serial` restarts the bar and buzzes the phone. `kind` is `order`, `incident` (red) or `info` (shown as CITY CONTROL); `null` clears it |
+| `alert` | `''`, `ok`, `warn` or `danger` (red pulse round the screen) |
+| `{"type":"status","text":"SHIFT 2 · CITY 74%"}` | One line shown on every phone |
+
+The host receives `{"type":"input","id":"…","control":"fans","value":4,"round":1}`. Values are clamped to the control (buttons and big always send 1), and a phone can only press its own controls. Switch and dial positions are remembered on the server, so they survive a reconnect. `start`, `pause`, `finish` and `lobby` work as for buttons; `finish` and `lobby` clear the cards.
+
 ## Server-driven games
 
 The Grid uses the server simulation in games/engine.js. The current Pages host omits game, which defaults to the-grid. Keep the simulation in sync with web/games/the-grid/engine.js when changing its rules. For a new custom simulation, register a module in server.js with init, command, input and publish functions. Optional advance runs 14 times per second. Add the corresponding phone view in public/phone.html, phone.css and phone.js. Only serve public controller files from the explicit allowlist.

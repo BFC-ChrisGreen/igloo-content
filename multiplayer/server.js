@@ -11,7 +11,8 @@ const {send, error, MAX, colours} = require('./common');
 const games = new Map([
   ['the-grid', require('./games/grid')],
   ['motion', require('./games/motion')],
-  ['buttons', require('./games/buttons')]
+  ['buttons', require('./games/buttons')],
+  ['panel', require('./games/panel')]
 ]);
 const HZ = 14;
 const TOKEN = () => randomBytes(20).toString('hex');
@@ -24,6 +25,7 @@ const fonts = {
 const files = new Map([
   ['/phone.html','text/html; charset=utf-8'],
   ['/motion.js','text/javascript; charset=utf-8'], ['/motion.css','text/css; charset=utf-8'],
+  ['/panel.js','text/javascript; charset=utf-8'], ['/panel.css','text/css; charset=utf-8'],
   ['/phone.js','text/javascript; charset=utf-8'],
   ['/phone.css','text/css; charset=utf-8'],
   ['/kanit.woff2','font/woff2'], ['/mono.woff2','font/woff2']
@@ -66,6 +68,8 @@ async function serve(req, res, rooms) {
         target.qr = {address, png:QRCode.toBuffer(address, {width:640, margin:4})};
       }
       const png = await target.qr.png;
+      // the QR is a public image: allow displays to draw it into a canvas or WebGL texture
+      res.setHeader('Access-Control-Allow-Origin', '*');
       return respond(200, 'image/png', png);
     }
     const route = url.pathname === '/' ? '/phone.html' : url.pathname;
