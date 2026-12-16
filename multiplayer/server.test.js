@@ -48,7 +48,7 @@ test('serves the display, controller, fonts, health and QR image', async t => {
   host.send({type:"host"});
   const {room} = await host.expect("hosted");
   assert.equal(await (await get('/health')).text(), 'ok');
-  for (const url of ['/', '/phone.html', '/panel.js', '/panel.css', '/kanit.woff2', '/mono.woff2']) {
+  for (const url of ['/', '/phone.html', '/panel.js', '/panel.css', '/relay.js', '/kanit.woff2', '/mono.woff2']) {
     assert.equal((await get(url)).status, 200, url);
   }
   const qr = await get("/qr?room="+room);
@@ -305,4 +305,32 @@ test('panel rooms give each phone its own controls, order card and alert, and va
   assert.equal((await back.expect('state',s=>s.phase==='results')).card,null);
   host.send({type:'lobby'});
   assert.equal((await back.expect('state',s=>s.phase==='lobby')).alert,'');
+});
+
+test('relay rooms pass JSON between the display and one phone, including in the lobby', async t => {
+  const {connect}=await setup(t);
+  const [host,a,b]=await Promise.all([connect({origin:'https://bfc-chrisgreen.github.io'}),connect(),connect()]);
+  host.send({type:'host',game:'relay',title:'BACKDOOR',view:'backdoor'});
+  const {room}=await host.expect('hosted');
+  a.send({type:'join',room,name:'Amy'}); b.send({type:'join',room,name:'Bo'});
+  const amy=await a.expect('joined'); const bo=await b.expect('joined');
+  const st=await a.expect('state');
+  assert.equal(st.game,'relay'); assert.equal(st.view,'backdoor');
+  await host.expect('state',s=>s.players.length===2);
+  // phones can talk in the lobby (to pick a role)
+  a.send({type:'input',data:{pick:'hacker'}});
+  assert.deepEqual(await host.expect('input'),{type:'input',id:amy.id,data:{pick:'hacker'},round:0});
+  // a big map goes to one phone only
+  const map={tiles:'x'.repeat(9000)};
+  host.send({type:'to',id:amy.id,data:map});
+  assert.equal((await a.expect('data')).data.tiles.length,9000);
+  host.send({type:'all',data:{ping:1}});
+  assert.deepEqual((await b.expect('data')).data,{ping:1});
+  // phones are held to small messages
+  b.send({type:'input',data:{junk:'y'.repeat(3000)}});
+  assert.match((await b.expect('error')).message,/too large/);
+  host.send({type:'player',id:bo.id,role:'Thief'});
+  host.send({type:'start'});
+  const sb=await b.expect('state',s=>s.phase==='playing');
+  assert.equal(sb.players[0].role,'Thief');
 });

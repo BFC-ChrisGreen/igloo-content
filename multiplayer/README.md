@@ -63,6 +63,17 @@ For games where every phone is a different workstation (used by Neon Shift). Hos
 
 The host receives `{"type":"input","id":"…","control":"fans","value":4,"round":1}`. Values are clamped to the control (buttons and big always send 1), and a phone can only press its own controls. Switch and dial positions are remembered on the server, so they survive a reconnect. `start`, `pause`, `finish` and `lobby` work as for buttons; `finish` and `lobby` clear the cards.
 
+## Relay rooms (`relay`)
+
+For games that need more than buttons: the display and each phone swap small JSON messages, and the game brings its own phone page. Used by BACKDOOR.
+
+- Host: `{"type":"host","game":"relay","view":"backdoor","title":"BACKDOOR"}`. `view` must be listed in `VIEWS` in `games/relay.js`, and its files (`public/views/<view>.js` and `.css`) in the allowlist in `server.js`.
+- Display to phones: `{"type":"to","id":…,"data":{…}}` for one phone or `{"type":"all","data":{…}}` for every phone, up to 16 KB of JSON. Phones receive `{"type":"data","data":{…}}`.
+- Phones to display: `{"type":"input","data":{…}}`, up to 2 KB, arriving at the display as `{"type":"input","id":…,"data":{…},"round":…}`. Phones can send in the lobby too (to pick a role), not only while playing.
+- `{"type":"player","id":…,"role":"…"}` labels a phone; `start`, `pause`, `finish` and `lobby` work as in the other room types.
+- The phone page (`public/relay.js`) loads the view script, which registers `window.igViews[<view>]` with `show(state, me, send)`, `data(message)` and `hide()`.
+- The BACKDOOR view is generated: `web/games/backdoor/build.mjs` builds `src/phone.js` into `public/views/backdoor.js` (and copies `phone.css`). Don't edit it here, and remember that pushing it redeploys this service.
+
 ## Server-driven games
 
 The Grid uses the server simulation in games/engine.js. The current Pages host omits game, which defaults to the-grid. Keep the simulation in sync with web/games/the-grid/engine.js when changing its rules. For a new custom simulation, register a module in server.js with init, command, input and publish functions. Optional advance runs 14 times per second. Add the corresponding phone view in public/phone.html, phone.css and phone.js. Only serve public controller files from the explicit allowlist.

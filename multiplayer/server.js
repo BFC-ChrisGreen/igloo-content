@@ -12,7 +12,8 @@ const games = new Map([
   ['the-grid', require('./games/grid')],
   ['motion', require('./games/motion')],
   ['buttons', require('./games/buttons')],
-  ['panel', require('./games/panel')]
+  ['panel', require('./games/panel')],
+  ['relay', require('./games/relay')]
 ]);
 const HZ = 14;
 const TOKEN = () => randomBytes(20).toString('hex');
@@ -26,6 +27,8 @@ const files = new Map([
   ['/phone.html','text/html; charset=utf-8'],
   ['/motion.js','text/javascript; charset=utf-8'], ['/motion.css','text/css; charset=utf-8'],
   ['/panel.js','text/javascript; charset=utf-8'], ['/panel.css','text/css; charset=utf-8'],
+  ['/relay.js','text/javascript; charset=utf-8'],
+  ['/views/backdoor.js','text/javascript; charset=utf-8'], ['/views/backdoor.css','text/css; charset=utf-8'],
   ['/phone.js','text/javascript; charset=utf-8'],
   ['/phone.css','text/css; charset=utf-8'],
   ['/kanit.woff2','font/woff2'], ['/mono.woff2','font/woff2']
@@ -88,7 +91,8 @@ async function serve(req, res, rooms) {
 function createServer({graceMs=300000, sweepMs=15000} = {}) {
   const rooms = new Map();
   const server = http.createServer((req,res) => serve(req,res,rooms));
-  const wss = new WebSocketServer({server, path:'/ws', maxPayload:2048});
+  // displays may send up to 18 KB (a relay game's map); phones are held to 2 KB below
+  const wss = new WebSocketServer({server, path:'/ws', maxPayload:18000});
   const timer = setInterval(() => {
     for (const room of rooms.values()) room.adapter.advance?.(room);
   }, 1000 / HZ);
@@ -122,6 +126,7 @@ function createServer({graceMs=300000, sweepMs=15000} = {}) {
     ws.on('message', raw => {
       if (Date.now() - windowStart >= 1000) { count = 0; windowStart = Date.now(); }
       if (++count > (room && !rider ? 160 : 40)) return ws.close(1008, 'Slow down');
+      if (raw.length > 2048 && !(room && !rider)) return error(ws, 'Message too large.');
       let msg;
       try { msg = JSON.parse(raw); } catch { return error(ws, 'Invalid message.'); }
       if (!msg || typeof msg.type !== 'string') return;
@@ -176,7 +181,7 @@ function createServer({graceMs=300000, sweepMs=15000} = {}) {
       }
       if ((rider ? rider.socket : room.host) !== ws) return;
       if (msg.type === 'input') {
-        if ((room.phase === 'playing' || (room.kind === 'motion' && room.phase === 'lobby')) && room.host && !room.paused) {
+        if ((room.phase === 'playing' || ((room.kind === 'motion' || room.adapter.lobbyInput) && room.phase === 'lobby')) && room.host && !room.paused) {
           room.adapter.input(room, rider, msg);
         }
       } else if (!rider) {

@@ -51,6 +51,7 @@ function render(state) {
   document.body.style.setProperty('--racer', me.color);
   if (state.game === 'motion') return window.motionPad.show(state, me, msg => {if(socket?.readyState===1)socket.send(JSON.stringify(msg))});
   if (state.game === 'panel') return window.panelPad.show(state, me, msg => {if(socket?.readyState===1)socket.send(JSON.stringify(msg))});
+  if (state.game === 'relay') return window.relayPad.show(state, me, data => {if(socket?.readyState===1)socket.send(JSON.stringify({type:'input', data}))});
   if (state.game === 'buttons') return renderPad(state, me);
   text('playerName', me.name);
   text('points', me.score + (me.score === 1 ? ' point' : ' points'));
@@ -85,6 +86,7 @@ function render(state) {
 function showForm(error) {
   window.motionPad?.hide();
   window.panelPad?.hide();
+  window.relayPad?.hide();
   clearTimeout(timer);
   clearTimeout(retry);
   const previous = socket;
@@ -131,10 +133,13 @@ function connect() {
       el('pad').hidden = data.game !== 'buttons';
       if (data.game === 'motion') text('brand', 'FRUIT FRENZY');
       if (data.game === 'panel') text('brand', 'NEON SHIFT');
+      if (data.game === 'relay') text('brand', 'BACKDOOR');
       if (data.game === 'the-grid') text('brand', 'THE GRID');
       status('Room ' + room, 'online');
     } else if (data.type === 'state' && id) {
       render(data);
+    } else if (data.type === 'data' && id) {
+      window.relayPad?.data(data.data);
     }
   };
   ws.onclose = event => {
