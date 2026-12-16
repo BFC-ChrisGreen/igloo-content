@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a10">
+  <title>Igloo Games · Controller</title>
+  <link rel="stylesheet" href="/phone.css">
+  <script src="/phone.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><i aria-hidden="true"></i><span id="brand">IGLOO GAMES</span></div>
+      <div id="connection">Controller</div>
+    </header>
+    <section id="entrance">
+      <svg viewBox="0 0 364 170" class="track" aria-hidden="true" fill="none">
+        <defs>
+          <pattern id="tiles" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M20 0H0V20" stroke="#43526d" stroke-width=".65"/>
+          </pattern>
+          <g id="lines" stroke-width="4">
+            <path stroke="#58ecff" d="M-1 40H60V100H180V140H264"/>
+            <path fill="#58ecff" d="M258 133L277 140L258 147L261 140Z"/>
+            <path stroke="#e173ff" d="M365 100H280V40H211"/>
+            <path fill="#e173ff" d="M213 33L194 40L213 47L210 40Z"/>
+            <path stroke="#c4ff39" d="M20 170V140H120V120H80V20H140V80H221"/>
+            <path fill="#c4ff39" d="M215 70L241 80L215 90L219 80Z"/>
+          </g>
+        </defs>
+        <path fill="url(#tiles)" d="M0 0H364V170H0Z"/>
+        <use href="#lines" class="glow"/><use href="#lines"/>
+      </svg>
+      <h1>Join the game</h1>
+      <form id="join">
+        <label>Room code<input id="room" maxlength="4" placeholder="XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+        <label>Nickname (optional)<input id="name" placeholder="Use a guest name" maxlength="14" autocomplete="off" autocapitalize="words"></label>
+        <button id="go">Join room <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12H21M13 4L21 12L13 20"/></svg></button>
+        <span id="message" role="alert"></span>
+      </form>
+    </section>
+    <section id="controller" hidden>
+      <div class="player">
+        <div class="heading">
+          <svg id="arrow" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M6 7L36 20L6 33L12 20Z"/></svg>
+        </div>
+        <div class="identity"><div id="playerName"></div><div id="points"></div></div>
+      </div>
+      <div class="status">
+        <h1 id="phase" aria-live="polite"></h1>
+        <p id="hint"></p>
+      </div>
+      <button class="control" id="left" disabled>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M52 56V34Q52 23 41 23H10M24 8L9 23L24 38"/></svg>
+        Turn left
+      </button>
+      <button class="control" id="right" disabled>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M52 56V34Q52 23 41 23H10M24 8L9 23L24 38"/></svg>
+        Turn right
+      </button>
+      <button class="control" id="boost" disabled>
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4L10 12L3 20M13 4L20 12L13 20"/></svg>Boost <b id="charge"></b></span>
+        <i id="meter"></i>
+      </button>
+    </section>
+    <section hidden id="pad">
+      <h1 id="identity"></h1>
+      <p id="assignment"></p>
+      <h2 id="stage" aria-live="polite"></h2>
+      <p id="hintText"></p>
+      <div id="keys"></div>
+    </section>
+  </main>
+</body>
+</html>
