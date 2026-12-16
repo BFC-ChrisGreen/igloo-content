@@ -656,6 +656,32 @@ def neonshift():
 ICONS['neon-shift'] = neonshift
 
 
+def backdoor():
+    # a glass tower at night seen head-on: one floor lit pink, a vault door with a glowing keyhole in front
+    import random
+    R = random.Random(7)
+    defs = radial('bg', '#3a0f4e', '#06040f', cy='40%', r='75%') + """
+    <linearGradient id="bdglass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16213a"/><stop offset="1" stop-color="#0a0f1c"/></linearGradient>
+    <filter id="bdsoft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="16"/></filter>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    tower = '<rect x="292" y="60" width="440" height="720" fill="url(#bdglass)" stroke="#29d8ff" stroke-opacity="0.55" stroke-width="4"/>'
+    for y in range(90, 760, 44):
+        lit = y == 354
+        for x in range(312, 712, 50):
+            c = '#ff3fa4' if lit else R.choice(['#1c2a44', '#1c2a44', '#29d8ff', '#22304c'])
+            op = 1 if lit else (0.55 if c == '#29d8ff' else 1)
+            tower += f'<rect x="{x}" y="{y}" width="38" height="30" fill="{c}" opacity="{op}"/>'
+    tower += '<rect x="292" y="344" width="440" height="50" fill="#ff3fa4" opacity="0.35" filter="url(#bdsoft)"/>'
+    door = ('<circle cx="512" cy="560" r="230" fill="#ff3fa4" opacity="0.35" filter="url(#bdsoft)"/>'
+            '<circle cx="512" cy="560" r="200" fill="#0b0f1a" stroke="#ff3fa4" stroke-width="14"/>'
+            '<circle cx="512" cy="560" r="160" fill="none" stroke="#29d8ff" stroke-width="6" stroke-dasharray="26 18"/>'
+            '<circle cx="512" cy="530" r="40" fill="#29d8ff"/><path d="M490 548 L534 548 L552 640 L472 640 Z" fill="#29d8ff"/>'
+            '<circle cx="512" cy="530" r="70" fill="#29d8ff" opacity="0.3" filter="url(#bdsoft)"/>')
+    ground = '<rect x="0" y="778" width="1024" height="246" fill="#06040f"/><rect x="0" y="776" width="1024" height="5" fill="#29d8ff"/>'
+    return tile(defs, bg, tower + door + ground, 'BACKDOOR', 'PHONE HEIST FOR TWO', title_fill='#ffffff', glow='#ff3fa4', tag_fill='#7ff0ff', title_size=150)
+ICONS['backdoor'] = backdoor
+
+
 # ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
 # A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber
 # as the chosen game, with a play button in the middle.

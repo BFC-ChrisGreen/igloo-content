@@ -44,6 +44,7 @@ The launcher with every game is published at **[https://bfc-chrisgreen.github.io
 | Flagged | AI ethics, integrity, policy and professional judgement escape room for FE and HE staff: a college's AI working group, then a learner flagged by a detector (45 min) | `docs/games/flagged/` (tutor pack, facilitator notes) |
 | Final Draft | Level 6 dissertation escape room: the whole process, from ethics form to poster event, through one fictional student's project (45 min) | `docs/games/final-draft/` (facilitator notes) |
 | Neon Shift | Phone party game for 2 to 6 players: the night crew of a cyberpunk city's control room. Orders appear on phones, controls are on someone else's, so the crew shouts; incidents end each shift (10 min). Igloo and projector. | `docs/games/neon-shift/` (facilitator notes) |
+| BACKDOOR | Phone heist for two: the thief sneaks through Halcyon Tower on the wall (phone joystick or controller) while the hacker runs a live CCTV map on a phone, looping cameras, cutting lasers and cracking four locks with minigames (rewire, password, port knock, binary). Others watch as lookouts; lockdown escape finale (15 min). Igloo and projector. | `docs/games/backdoor/` (facilitator notes) |
 
 Build: `cd web && npm install && npm run build`. Refresh `Built-Games/` with `npm run package`. Output is `web/games/<game>/dist/<game>.html` (most games also build a `<game>-desktop.html` for laptops and classrooms).
 
