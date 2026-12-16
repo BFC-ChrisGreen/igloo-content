@@ -325,7 +325,9 @@ addEventListener('keydown', (e) => {
 // shrinking, the pointer moving, a redrawn texture, standby fading, a banner from the Surface.
 // A still menu otherwise re-rendered six 2048 cube faces, the 8K projection and the 8K bloom 60
 // times a second for nothing. It still renders once a second as a safety net. ?ondemand=0 turns
-// this off (render every frame, as before). Preview and desktop always render every frame.
+// this off (render every frame, as before). Preview and desktop always render every frame. Frames
+// in between copy the last picture to the screen (E.present), because the Igloo shows black for a
+// frame the page doesn't draw.
 const ON_DEMAND = !PREVIEW && !DESKTOP && new URLSearchParams(location.search).get('ondemand') !== '0';
 let needFrames = 2, lastRender = 0, renders = 0;
 globalThis.__iglooKick = () => { needFrames = Math.max(needFrames, 2); };
@@ -370,7 +372,7 @@ function frame(now) {
   else hud.hidden = true;
   if (!ON_DEMAND || moving || needFrames > 0 || now - lastRender > 1000) {
     E.render(); renders++; lastRender = now; if (needFrames > 0) needFrames--;
-  }
+  } else E.present(); // the last picture again: the Igloo's WebView shows black for a frame the page doesn't draw
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

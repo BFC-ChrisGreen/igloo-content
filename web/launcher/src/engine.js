@@ -148,6 +148,10 @@ export function createEngine(opts = {}) {
   } else {
     outW = innerWidth; outH = innerHeight;
     composer = new EffectComposer(renderer);
+    // the finished picture stays in the composer's buffer and is copied to the screen every frame,
+    // so a page that skips re-rendering a still scene (the launcher) still puts out a frame: the
+    // Igloo's WebView shows black for any frame the page doesn't draw
+    composer.renderToScreen = false;
   }
   if (!DESKTOP) composer.addPass(new RenderPass(projScene, projCam));
   if (CFG.bloom > 0) composer.addPass(bloom);
@@ -281,6 +285,22 @@ export function createEngine(opts = {}) {
     else { outW = innerWidth; outH = innerHeight; composer.setSize(outW, outH); applyRects(outW, outH); }
   });
 
+  const blitMat = new THREE.ShaderMaterial({
+    uniforms: { t: { value: null } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }',
+    depthTest: false, depthWrite: false,
+  });
+  const blitScene = new THREE.Scene(), blitQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blitMat);
+  blitQuad.frustumCulled = false; blitScene.add(blitQuad);
+  // Igloo output: copy the last finished picture to the screen (cheap: one full-screen texture copy)
+  function present() {
+    if (DESKTOP || PREVIEW) return;
+    blitMat.uniforms.t.value = composer.readBuffer.texture;
+    renderer.setRenderTarget(null);
+    renderer.render(blitScene, projCam);
+  }
+
   function render() {
     if (DESKTOP) {
       const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
@@ -300,7 +320,8 @@ export function createEngine(opts = {}) {
     }
     cubeCam.update(renderer, world);
     composer.render();
-    if (PREVIEW) {
+    if (!PREVIEW) { present(); return; }
+    {
       const tex = composer.readBuffer.texture;
       pView.mats.forEach((m) => { m.uniforms.tex.value = tex; });
       pView.people.visible = pView.outside;
@@ -361,5 +382,5 @@ export function createEngine(opts = {}) {
     return [u * innerWidth, (1 - v) * innerHeight];
   }
 
-  return { renderer, world, rig, render, projMat, pView, pointerDir, dirToClient, shared, lookToward, zoomTo, unzoom, dCam, outSize: () => [outW, outH], setSolid(v) { solid.value = v; } };
+  return { renderer, world, rig, render, present, projMat, pView, pointerDir, dirToClient, shared, lookToward, zoomTo, unzoom, dCam, outSize: () => [outW, outH], setSolid(v) { solid.value = v; } };
 }
