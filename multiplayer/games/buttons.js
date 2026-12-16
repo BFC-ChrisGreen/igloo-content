@@ -14,7 +14,7 @@ function player(p) {
 }
 function publish(room) {
   const players = [...room.phones.values()].map(player);
-  const state = {type:'state', room:room.code, game:'buttons', title:room.title,
+  const state = {type:'state', room:room.code, game:room.kind, title:room.title,
     phase:room.phase, paused:room.paused || !room.host, round:room.round};
   send(room.host, {...state, players, buttons:room.buttons});
   for (const p of room.phones.values()) {

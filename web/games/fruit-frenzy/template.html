@@ -1,0 +1,67 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fruit Frenzy 360°</title>
+<style>
+@font-face{font-family:F;src:url(FONTSRC)}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:linear-gradient(#130c32,#ff637e 50%,#100e2b 70%);font:600 clamp(14px,1.45vw,22px) Arial;color:#fff;overflow:hidden}
+main{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;z-index:-1}
+header,#hud,footer{display:flex;align-items:center;gap:.65em;position:absolute;top:3%;width:92%;justify-content:end}
+header img{height:3.2em;margin-right:auto}
+button{font:inherit;cursor:pointer;color:white;background:#251039df;border:1px solid #fff5;border-radius:2em;padding:.78em 1.45em;box-shadow:0 .23em #180c30}
+button:hover{filter:brightness(1.2);transform:translateY(-2px)}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.55;cursor:default}
+.go{background:#e2ff45;color:#19243b;border:0;font:1.32em F;box-shadow:0 .22em #739617,0 .4em #180c30;padding:.48em 1.7em}
+#lobby{display:flex;align-items:center;justify-content:center;gap:5vw;max-width:95%;text-align:center;filter:drop-shadow(0 4px 12px #20103355)}
+#intro{max-width:31em}
+h1,h2{font:clamp(70px,min(11vw,19vh),210px)/.77 F;letter-spacing:-.05em;color:#fffddf;margin:.14em 0 .21em;transform:rotate(-5deg);paint-order:stroke fill;-webkit-text-stroke:.09em #361447;text-shadow:0 .075em #f33f65,0 .12em #351143}
+h1 span{color:#ffdb38}
+small{display:inline-block;background:#361447;border-radius:4em;padding:.5em 1.2em;letter-spacing:.13em;font:bold .75em monospace;color:#fffccf}
+p{line-height:1.4;text-shadow:0 2px 5px #160629,0 0 12px #160629;margin:1.4em 0 1em}
+aside,article{background:#180e34ef;border:1px solid #ffc0fb4a;border-radius:1.4em;padding:1.2em;text-align:center;max-width:94vw}
+#qr{display:block;background:white;width:min(33vh,18vw);border-radius:.65em;margin:0 auto .7em}
+#code{letter-spacing:.12em;color:#e2ff45}
+#roster{max-width:17em;overflow-wrap:anywhere;margin-top:.5em;font-size:.84em}
+#hud{top:auto;bottom:3%;justify-content:center;pointer-events:none}
+#hud button{pointer-events:auto}
+#clock{font:1.45em F;background:#201036cf;padding:.24em .9em;border-radius:2em}
+article{min-width:min(24em,93vw)}
+h2{font-size:3em;line-height:1.2;transform:none;margin-top:0}
+#ranking{line-height:1.5;margin-bottom:1em}
+#cue{font:7em F;text-shadow:0 6px #371349}
+footer{top:auto;bottom:3%;justify-content:center;text-align:center;font-size:.78em;text-shadow:0 1px 4px #120523}
+#connect{display:flex;gap:.6em;flex-wrap:wrap;justify-content:center}
+.igloo body{font-size:.37vw}
+.igloo main{inset:39% 0}
+.igloo header{width:29%}
+.igloo h1{font-size:7.4em}
+.igloo #lobby{gap:2vw}
+.igloo #qr{width:12em}
+.igloo #hud{bottom:1%}
+.igloo footer{bottom:1%}
+.igloo #intro{max-width:32em}
+.igloo article{padding:.7em}
+.igloo #ranking{display:grid;grid-template-columns:repeat(2,1fr);gap:.4em}
+@media(max-width:680px){html:not(.igloo) #lobby{flex-direction:column;gap:1em}h1{font-size:min(18vw,10vh)}#qr{width:min(20vh,40vw)}p{margin:1em 0}header button{font-size:.8em}}
+
+#ff-panel{z-index:4;background:#190e35f9;padding:1.5em;text-align:center;width:min(92vw,24em);border-radius:2em;box-shadow:0 0 0 100vw #130d2da6}
+#ff-target,#ff-user,#ff-adjust,#brand{display:none}
+#ff-enable{background:#dfff56;color:#201030}
+#ff-touch{margin-top:1em}
+#recenter{font-size:.85em}
+@media(max-height:450px){h1{font-size:13vh}p{margin:.8em 0}#lobby{flex-direction:row}header{top:1%}header img{height:2em}#intro{max-width:57vw}}
+</style>
+<body><main>
+<span hidden id="brand"></span><canvas id="screen"></canvas>
+<header id="head"><img alt="B&FC" src="BFCSRC"><button id="home" hidden>All games</button><button id="sound">Sound on</button><button id="full">Full screen</button></header>
+<section id="lobby"><div id="intro"><small>360° &nbsp; • &nbsp; 90 SECOND ARCADE</small>
+<h1>FRUIT<br><span>FRENZY</span></h1>
+<p id="help">Sweep across the fruit to slice it.<br>Chain quick hits for up to 5× points.</p>
+<div id="connect"><button class="go" id="start">Play solo</button><button id="gyro" hidden>Motion practice</button><button id="solo" hidden>Play solo</button></div></div>
+<aside id="invite" hidden><img id="qr" alt="Scan to join"><b>Scan to join &nbsp; <span id="code"></span></b><div id="roster"></div></aside></section>
+<footer id="note"></footer>
+<div id="hud" hidden><span id="clock"></span><button hidden id="recenter">Recentre</button><button id="pause">Pause</button></div>
+<div id="cue" hidden></div>
+<article id="panel" hidden><h2 id="title"></h2><div id="ranking"></div><button id="again" class="go">Play again</button> <button id="back">Lobby</button></article>
+</main><script>/*CODE*/</script></body></html>

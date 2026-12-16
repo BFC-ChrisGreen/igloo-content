@@ -609,6 +609,19 @@ def thegrid():
     return tile(defs, bg, body, 'THE GRID', 'LIGHT TRAIL SURVIVAL', title_fill='#c4ff39', glow='#75a923', tag_fill='#bcf4ff', title_size=170)
 ICONS['the-grid'] = thegrid
 
+def fruit_frenzy():
+    defs = radial('bg', '#ff7855', '#260e49', cy='42%')
+    bg = '<rect width="1024" height="1024" fill="url(#bg)"/>'
+    body = '<g transform="rotate(-26 512 340)">'
+    for dy, angle in ((-38,180),(38,0)):
+        body += f'<g transform="translate(512 {340+dy}) rotate({angle})"><path d="M-256 0A256 256 0 0 0 256 0Z" fill="#ff3052" stroke="#2cd37e" stroke-width="32"/><path d="M-233 0A233 233 0 0 0 233 0Z" fill="#ff3857" stroke="#fcffab" stroke-width="17"/>'
+        for x,y in ((-164,55),(-100,133),(0,159),(100,133),(164,55),(-53,64),(53,64)):
+            body += f'<ellipse cx="{x}" cy="{y}" rx="10" ry="22" fill="#420e39"/>'
+        body += '</g>'
+    body += '<path d="M22 346 Q410 271 1004 306 Q456 344 22 346" fill="white"/></g>'
+    return tile(defs,bg,body,'FRUIT FRENZY','360°  ·  MOTION ARCADE',title_fill='#ffef58',glow='#ff475e',tag_fill='#fffade',title_size=118)
+ICONS['fruit-frenzy'] = fruit_frenzy
+
 
 # ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
 # A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber

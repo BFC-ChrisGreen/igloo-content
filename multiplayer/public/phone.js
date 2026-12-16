@@ -49,6 +49,7 @@ function render(state) {
   const me = state.players.find(player => player.id === id);
   if (!me) return;
   document.body.style.setProperty('--racer', me.color);
+  if (state.game === 'motion') return window.motionPad.show(state, me, msg => {if(socket?.readyState===1)socket.send(JSON.stringify(msg))});
   if (state.game === 'buttons') return renderPad(state, me);
   text('playerName', me.name);
   text('points', me.score + (me.score === 1 ? ' point' : ' points'));
@@ -81,6 +82,7 @@ function render(state) {
   text('hint', hint);
 }
 function showForm(error) {
+  window.motionPad?.hide();
   clearTimeout(timer);
   clearTimeout(retry);
   const previous = socket;
@@ -125,6 +127,7 @@ function connect() {
       el('entrance').hidden = true;
       el('controller').hidden = data.game !== 'the-grid';
       el('pad').hidden = data.game !== 'buttons';
+      if (data.game === 'motion') text('brand', 'FRUIT FRENZY');
       if (data.game === 'the-grid') text('brand', 'THE GRID');
       status('Room ' + room, 'online');
     } else if (data.type === 'state' && id) {

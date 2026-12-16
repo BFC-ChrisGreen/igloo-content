@@ -234,3 +234,28 @@ test('room expiry closes the QR and releases the room',async t=>{
   player.send({type:'join',room,name:'Late'});
   await player.expect('error',s=>s.message.includes('not found'));
 });
+
+test('motion rooms route only valid, identified samples and respect pause', async t => {
+  const {connect}=await setup(t);
+  const [host,phone]=await Promise.all([connect({origin:'https://bfc-chrisgreen.github.io'}),connect()]);
+  host.send({type:'host',game:'motion'});
+  const {room}=await host.expect('hosted');
+  phone.send({type:'join',room,name:'Test'});
+  const {id}=await phone.expect('joined');
+  assert.equal((await phone.expect('state')).game,'motion');
+  phone.send({type:'input',x:-1,y:1});
+  phone.send({type:'input',x:.4,y:.3,id:'other'});
+  assert.deepEqual(await host.expect('motion'),{type:'motion',x:.4,y:.3,id,slice:false,round:0});
+  host.send({type:'start'});
+  await phone.expect('state',s=>s.phase==='playing');
+  phone.send({type:'input',x:.65,y:.53,slice:true});
+  assert.equal((await host.expect('motion')).slice,true);
+  host.send({type:'pause'});
+  await phone.expect('state',s=>s.paused);
+  phone.send({type:'input',x:.2,y:.3,slice:true});
+  await new Promise(r=>setTimeout(r,50));
+  host.send({type:'pause'});
+  await phone.expect('state',s=>!s.paused);
+  phone.send({type:'input',x:.8,y:.3});
+  assert.equal((await host.expect('motion')).x,.8);
+});

@@ -10,6 +10,7 @@ const QRCode = require('qrcode');
 const {send, error, MAX, colours} = require('./common');
 const games = new Map([
   ['the-grid', require('./games/grid')],
+  ['motion', require('./games/motion')],
   ['buttons', require('./games/buttons')]
 ]);
 const HZ = 14;
@@ -22,6 +23,7 @@ const fonts = {
 };
 const files = new Map([
   ['/phone.html','text/html; charset=utf-8'],
+  ['/motion.js','text/javascript; charset=utf-8'], ['/motion.css','text/css; charset=utf-8'],
   ['/phone.js','text/javascript; charset=utf-8'],
   ['/phone.css','text/css; charset=utf-8'],
   ['/kanit.woff2','font/woff2'], ['/mono.woff2','font/woff2']
@@ -152,7 +154,7 @@ function createServer({graceMs=300000, sweepMs=15000} = {}) {
           if (!p) {
             if (msg.token) return error(ws, "Session expired. Join again.");
             if (existing.phase !== 'lobby') return error(ws, 'Wait for the lobby, then join again.');
-            if (existing.phones.size >= MAX) return error(ws, 'Room full.');
+            if (existing.phones.size >= (existing.adapter.limit || MAX)) return error(ws, 'Room full.');
             const name = typeof msg.name === 'string'
               ? [...msg.name.replace(/[\p{C}<>]/gu, '').trim()].slice(0,14).join('') : '';
             if (!name) return error(ws, 'Enter a player name.');
@@ -170,7 +172,7 @@ function createServer({graceMs=300000, sweepMs=15000} = {}) {
       }
       if ((rider ? rider.socket : room.host) !== ws) return;
       if (msg.type === 'input') {
-        if (room.phase === 'playing' && room.host && !room.paused) {
+        if ((room.phase === 'playing' || (room.kind === 'motion' && room.phase === 'lobby')) && room.host && !room.paused) {
           room.adapter.input(room, rider, msg);
         }
       } else if (!rider) {
