@@ -13,7 +13,7 @@ unity/IglooUnity/            the Unity project (one project, one scene per game)
 web/games/<game>/            the three.js WebView games: source only (src/, build.mjs, template.html, voices/make.py)
 web/games.json               the list of web games (title, blurb, printables, guides): read by the package script
 web/scripts/package.mjs      fills Built-Games/ from the builds (`npm run package`)
-web/launcher/                the Igloo games launcher (Built-Games/index.html): a ring of every game in games.json;
+web/launcher/                the Igloo games launcher (Built-Games/index.html): two staggered rings of every game in games.json;
                              one WebView in ICE runs every game
                              (its Igloo Games logo is drawn in web/icons/make_icons.py: igloo_mark / LOGOS)
 web/icons/                   home-screen icon generator (SVG + PNG for every game)

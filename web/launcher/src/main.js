@@ -1,5 +1,5 @@
 // Igloo games launcher: one WebView in Igloo Core Engine for every web game.
-// A ring of game tiles at eye level; click one and the same WebView loads that game, carrying the
+// Two staggered rings of game tiles at eye level; click one and the same WebView loads that game, carrying the
 // Igloo settings in the address (mode, cube, bloom, yaw, remote...). Games opened from here get an
 // "All games" button in their facilitator menu that comes back to this page.
 // The game list and icons come from web/games.json and web/icons/out/, baked in at build time.
@@ -36,13 +36,16 @@ const roomMats = []; // faded up from black by the opening animation
     g.addColorStop(0, '#0d1a2c'); g.addColorStop(0.55, '#07101c'); g.addColorStop(0.62, '#1d4f7a'); g.addColorStop(0.64, '#0a1626'); g.addColorStop(1, '#03060b');
     x.fillStyle = g; x.fillRect(0, 0, w, h);
   });
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(R_WALL, 96), new THREE.MeshBasicMaterial({ map: floorT }));
+  // a ring with many rings of faces, not a circle fan: the long fan triangles made the floor hide the
+  // bottom row of tiles in software rendering
+  const floorG = new THREE.RingGeometry(0, R_WALL, 96, 24);
+  const floor = new THREE.Mesh(floorG, new THREE.MeshBasicMaterial({ map: floorT }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = F; W.add(floor); roomMats.push(floor.material);
   const ceil = new THREE.Mesh(new THREE.CircleGeometry(R_WALL, 64), new THREE.MeshBasicMaterial({ color: 0x03050a }));
   ceil.rotation.x = Math.PI / 2; ceil.position.y = 5.2; W.add(ceil); roomMats.push(ceil.material);
   // a soft glowing ring just under the tiles
   const ring = new THREE.Mesh(new THREE.TorusGeometry(3.25, 0.012, 8, 160), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.7, 1.2).multiplyScalar(1.4) }));
-  ring.rotation.x = Math.PI / 2; ring.position.y = -1.02; W.add(ring);
+  ring.rotation.x = Math.PI / 2; ring.position.y = -1.2; W.add(ring);
   roomMats.push(ring.material);
 }
 
@@ -68,48 +71,68 @@ function heading(az, withLogo) {
 }
 const headings = [heading(0, true), heading(180, false)];
 
-// ---------------------------------------------------------------- the ring of game tiles
-const TW = 1.24, TH = 1.62, R_TILE = 3.2, TY = -0.15, CWT = 620, CHT = 810;
+// ---------------------------------------------------------------- two staggered rings of game tiles
+// Compact tiles (the icon, which carries the game's name, and how long it takes) in two rings, the
+// lower ring offset by half a step, so about 45 games fit within the clickable band (about +11° to
+// -20° from eye level). Pointing at a tile grows it into a detail card with the blurb and "Click to
+// play": top-row cards grow downwards and bottom-row cards upwards, so they stay in the band.
+const TW = 0.72, TH = 0.84, R_TILE = 3.2, CWT = 600, CHT = 700, GROW = 1.55;
+const ROW_Y = [0.22, -0.70]; // centres: top row 0.64 to -0.20, bottom row -0.28 to -1.12 (about -19°)
 const tiles = [], hit = [];
-const step = 360 / Math.max(1, GAMES.length);
+const perRow = Math.max(1, Math.ceil(GAMES.length / 2)), step = 360 / perRow;
+function tileLines(x, text, maxW, maxH, maxLines, big, small) {
+  // the blurb: as big as it can be while fitting maxLines lines and maxH pixels
+  let size = big, lines = [];
+  for (; size >= small; size -= 1) {
+    x.font = `500 ${size}px ${UI}`; lines = []; let line = '';
+    for (const wd of text.split(/\s+/)) { const t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > maxW && line) { lines.push(line); line = wd; } else line = t; }
+    if (line) lines.push(line);
+    if (lines.length <= maxLines && lines.length * size * 1.18 <= maxH) break;
+  }
+  return { size, lines: lines.slice(0, maxLines) };
+}
+// a soft rounded halo behind the card that the pointer is on
+const glowT = canvasTex(256, 290, (x, w, h) => { x.filter = 'blur(9px)'; rr(x, 14, 14, w - 28, h - 28, 22, '#ffffff'); });
 GAMES.forEach((g, i) => {
+  const row = i % 2, col = Math.floor(i / 2);
+  const az = ((col + row * 0.5) * step) % 360, ty = ROW_Y[row];
   const tex = canvasTex(CWT, CHT);
   const icon = new Image();
-  const tile = { g, tex, icon, hover: 0, k: 0, starting: false };
+  const tile = { g, tex, icon, hover: 0, k: 0, starting: false, row, ty, detail: false };
   const draw = () => redraw(tex, (x, w, h) => {
-    rr(x, 0, 0, w, h, 26, '#0d1724');
-    if (icon.complete && icon.naturalWidth) x.drawImage(icon, 80, 22, w - 160, w - 160);
-    else rr(x, 80, 22, w - 160, w - 160, 20, '#16263a');
-    // the blurb: as big as it can be while fitting three lines
-    let size = 34, lines = [];
-    for (; size >= 22; size -= 1) {
-      x.font = `500 ${size}px ${UI}`; lines = []; let line = '';
-      for (const wd of g.about.split(/\s+/)) { const t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > w - 50 && line) { lines.push(line); line = wd; } else line = t; }
-      if (line) lines.push(line);
-      if (lines.length <= 3) break;
+    const hv = tile.detail || tile.starting;
+    rr(x, 0, 0, w, h, 26, hv ? '#0f1b2b' : '#0d1724');
+    if (!hv) {
+      // compact: the icon (it has the game's name on it) and the length underneath
+      const s = w - 36;
+      if (icon.complete && icon.naturalWidth) x.drawImage(icon, 18, 18, s, s); else rr(x, 18, 18, s, s, 20, '#16263a');
+      fitT(x, g.length, w / 2, h - 60, w - 50, 40, '#9fc6ec', 700, 'center');
+    } else {
+      // detail card: a smaller icon, the blurb, the length and the button
+      const s = 300;
+      if (icon.complete && icon.naturalWidth) x.drawImage(icon, w / 2 - s / 2, 16, s, s); else rr(x, w / 2 - s / 2, 16, s, s, 20, '#16263a');
+      const { size, lines } = tileLines(x, g.about, w - 44, h - 160 - 336, 5, 40, 20), lh = size * 1.18, top = 336;
+      x.fillStyle = '#e2edf8'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      lines.forEach((l, k) => x.fillText(l, w / 2, top + lh / 2 + k * lh));
+      fitT(x, g.length, w / 2, h - 118, w - 60, 30, '#9fc6ec', 700, 'center');
+      rr(x, 40, h - 86, w - 80, 66, 33, tile.starting ? '#2f8a4f' : '#2f74b5');
+      T(x, tile.starting ? 'Starting…' : 'Click to play', w / 2, h - 52, 34, '#ffffff', 800, 'center');
     }
-    const lh = size * 1.18, top = w - 116;
-    x.fillStyle = '#e2edf8'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    lines.slice(0, 3).forEach((l, i) => x.fillText(l, w / 2, top + lh / 2 + i * lh));
-    fitT(x, g.length, w / 2, h - 108, w - 80, 30, '#9fc6ec', 700, 'center');
-    const hv = tile.hover > 0.5 || tile.starting;
-    rr(x, 50, h - 78, w - 100, 62, 31, tile.starting ? '#2f8a4f' : hv ? '#2f74b5' : '#1b3550');
-    T(x, tile.starting ? 'Starting…' : 'Click to play', w / 2, h - 46, 32, '#ffffff', 800, 'center');
     rr(x, 2, 2, w - 4, h - 4, 25, null, hv ? '#9fd0ff' : '#24405e', hv ? 6 : 3);
   });
   icon.onload = draw;
   icon.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(g.svg || '<svg xmlns="http://www.w3.org/2000/svg"/>');
   draw();
   const grp = new THREE.Group();
-  const a = THREE.MathUtils.degToRad(i * step);
-  grp.position.set(Math.sin(a) * R_TILE, TY, -Math.cos(a) * R_TILE); grp.lookAt(0, TY, 0); W.add(grp);
+  const a = THREE.MathUtils.degToRad(az);
+  grp.position.set(Math.sin(a) * R_TILE, ty, -Math.cos(a) * R_TILE); grp.lookAt(0, ty, 0); W.add(grp);
   const card = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: new THREE.Color(0.93, 0.93, 0.93) }));
   grp.add(card);
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(TW + 0.08, TH + 0.08), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 0.8, 1.6), transparent: true, opacity: 0, depthWrite: false }));
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(TW + 0.12, TH + 0.12), new THREE.MeshBasicMaterial({ map: glowT, color: new THREE.Color(0.4, 0.8, 1.6), transparent: true, opacity: 0, depthWrite: false }));
   glow.position.z = -0.01; grp.add(glow);
   const hb = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({ visible: false }));
   hb.userData.id = g.id; grp.add(hb); hit.push(hb);
-  Object.assign(tile, { grp, card, glow, draw, az: i * step });
+  Object.assign(tile, { grp, card, glow, draw, az, dir: new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)) });
   tiles.push(tile);
 });
 const byId = Object.fromEntries(tiles.map((t) => [t.g.id, t]));
@@ -278,7 +301,7 @@ function launch(id) {
 function onMove(cx, cy) {
   const dir = E.pointerDir(cx, cy), id = leaving || !intro.done || sb.on ? null : pick(dir);
   if (id !== hoverId) { hoverId = id; if (id) blip(1200, 1250); }
-  ui.pointer(sb.on ? null : dir, id === '__close' ? 'Standby (power the games off)' : id ? byId[id].g.title : null);
+  ui.pointer(sb.on ? null : dir, id === '__close' ? 'Standby (power the games off)' : null); // a game's card shows its name
 }
 let downAt = null;
 addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
@@ -304,10 +327,16 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!intro.done) { intro.t += dt * INTRO_SPEED; if (intro.t >= INTRO_LEN) finishIntro(); else introApply(intro.t); }
   for (const t of tiles) {
-    const on = t.g.id === hoverId || t.starting ? 1 : 0, was = t.hover > 0.5;
-    t.hover += (on - t.hover) * Math.min(1, dt * 10);
-    if ((t.hover > 0.5) !== was) t.draw();
-    const s = 1 + 0.05 * t.hover; t.grp.scale.set(s, s, s); t.grp.position.y = TY + (t.introY || 0);
+    const on = t.g.id === hoverId || t.starting ? 1 : 0;
+    t.hover += (on - t.hover) * Math.min(1, dt * 12);
+    // grow into the detail card (anchored at the outer edge so it stays in the clickable band) and
+    // come forward a little so it sits over its neighbours
+    const det = t.hover > 0.5 || t.starting;
+    if (det !== t.detail) { t.detail = det; t.draw(); }
+    const s = 1 + (GROW - 1) * t.hover; t.grp.scale.set(s, s, s);
+    const r = R_TILE - 0.18 * t.hover;
+    t.grp.position.set(t.dir.x * r, t.ty + (t.row ? 1 : -1) * (s - 1) * TH / 2 + (t.introY || 0), t.dir.z * r);
+    t.card.renderOrder = t.glow.renderOrder = t.hover > 0.01 ? 3 : 0;
     t.glow.material.opacity = 0.75 * t.hover;
   }
   // standby: fade the whole room down to dark (see-through with ?alpha=1), or back up
