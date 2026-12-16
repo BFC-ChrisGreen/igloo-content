@@ -216,7 +216,7 @@ function introApply(t) {
   for (const tl of tiles) {
     const d = 2.7 + tileDelay(tl) * 1.9, p = span(t, d, d + 0.7);
     tl.card.material.opacity = p;
-    tl.introY = (1 - p) * 1.8;
+    tl.introY = (1 - p) * 1.8; tl.dirty = true;
     tl.grp.visible = p > 0.001;
   }
   // room: 0 - 1.2 s, before anything else appears
@@ -232,7 +232,7 @@ function finishIntro() {
   intro.done = true; intro.t = INTRO_LEN;
   introApply(INTRO_LEN);
   heads.forEach((h) => { h.visible = false; }); sparks.visible = false; arcs.forEach((a) => { a.visible = false; }); flashes.forEach((f) => { f.visible = false; });
-  for (const tl of tiles) { tl.introY = 0; tl.grp.visible = true; tl.card.material.opacity = 1; }
+  for (const tl of tiles) { tl.introY = 0; tl.dirty = true; tl.grp.visible = true; tl.card.material.opacity = 1; }
 }
 if (intro.done) { intro.done = false; finishIntro(); } else { introApply(0); introSound(); }
 
@@ -321,14 +321,27 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------------------------------------------------------------- loop
+// On the Igloo the page only renders when something changes: the opening, a card growing or
+// shrinking, the pointer moving, a redrawn texture, standby fading, a banner from the Surface.
+// A still menu otherwise re-rendered six 2048 cube faces, the 8K projection and the 8K bloom 60
+// times a second for nothing. It still renders once a second as a safety net. ?ondemand=0 turns
+// this off (render every frame, as before). Preview and desktop always render every frame.
+const ON_DEMAND = !PREVIEW && !DESKTOP && new URLSearchParams(location.search).get('ondemand') !== '0';
+let needFrames = 2, lastRender = 0, renders = 0;
+globalThis.__iglooKick = () => { needFrames = Math.max(needFrames, 2); };
+for (const ev of ['pointermove', 'pointerdown', 'pointerup', 'resize']) addEventListener(ev, globalThis.__iglooKick);
+const settle = (v, to, k) => { v += (to - v) * k; return Math.abs(to - v) < 0.003 ? to : v; };
 const hud = document.getElementById('hud');
 let last = performance.now();
 function frame(now) {
+  let moving = !intro.done;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!intro.done) { intro.t += dt * INTRO_SPEED; if (intro.t >= INTRO_LEN) finishIntro(); else introApply(intro.t); }
   for (const t of tiles) {
     const on = t.g.id === hoverId || t.starting ? 1 : 0;
-    t.hover += (on - t.hover) * Math.min(1, dt * 12);
+    if (t.hover === on && !t.dirty) continue; // settled: nothing to move
+    t.dirty = false; moving = true;
+    t.hover = settle(t.hover, on, Math.min(1, dt * 12));
     // grow into the detail card (anchored at the outer edge so it stays in the clickable band) and
     // come forward a little so it sits over its neighbours
     const det = t.hover > 0.5 || t.starting;
@@ -341,17 +354,23 @@ function frame(now) {
   }
   // standby: fade the whole room down to dark (see-through with ?alpha=1), or back up
   if (sb.on || sb.k < 1) {
+    const k0 = sb.k;
     sb.k += ((sb.on ? 0 : 1) - sb.k) * Math.min(1, dt * 3);
     if (!sb.on && sb.k > 0.995) sb.k = 1;
+    if (sb.on && sb.k < 0.002) sb.k = 0;
+    if (sb.k !== k0) moving = true;
     E.projMat.uniforms.fade.value = sb.k;
     if (ALPHA) E.setSolid(Math.min(sb.k, 1));
   }
-  closeMesh.visible = intro.done && !sb.on && !!remote && remote.linked();
-  { const on = hoverId === '__close' ? 1 : 0, was = closeBtn.hover > 0.5; closeBtn.hover += (on - closeBtn.hover) * Math.min(1, dt * 10); if ((closeBtn.hover > 0.5) !== was) drawClose(); }
+  const cv = intro.done && !sb.on && !!remote && remote.linked();
+  if (cv !== closeMesh.visible) { closeMesh.visible = cv; moving = true; }
+  { const on = hoverId === '__close' ? 1 : 0, was = closeBtn.hover > 0.5; if (closeBtn.hover !== on) { closeBtn.hover = settle(closeBtn.hover, on, Math.min(1, dt * 10)); moving = true; } if ((closeBtn.hover > 0.5) !== was) drawClose(); }
   ui.update(dt);
-  if (PREVIEW || DESKTOP) hud.textContent = `${DESKTOP ? '' : 'Preview · '}${GAMES.length} games · drag to look, click a game to start it · F1 help`;
+  if (PREVIEW || DESKTOP) { const ht = `${DESKTOP ? '' : 'Preview · '}${GAMES.length} games · drag to look, click a game to start it · F1 help`; if (hud.textContent !== ht) hud.textContent = ht; }
   else hud.hidden = true;
-  E.render();
+  if (!ON_DEMAND || moving || needFrames > 0 || now - lastRender > 1000) {
+    E.render(); renders++; lastRender = now; if (needFrames > 0) needFrames--;
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -364,6 +383,7 @@ remote = connectRemote(E, { id: 'launcher', title: 'Igloo games', chime: () => b
     return { phase: 'intro', note: 'Pick a game', actions: [...GAMES.map((g) => ({ id: g.id, label: g.title })), { id: '__standby', label: '⏻ Standby (power the games off)', confirm: true }] };
   },
   cmd(m) {
+    globalThis.__iglooKick();
     if (m.cmd === 'wake' || (m.cmd === 'action' && m.id === '__wake')) wake();
     else if (m.cmd === 'standby' || (m.cmd === 'action' && m.id === '__standby')) goStandby();
     else if (m.cmd === 'action' && byId[m.id] && !sb.on) launch(m.id);
@@ -375,6 +395,7 @@ if (new URLSearchParams(location.search).get('standby') === '1') { finishIntro()
 window.__ln = {
   E, GAMES, tiles,
   clientOf(id) { const t = byId[id]; return E.dirToClient(new THREE.Vector3().setFromMatrixPosition(t.grp.matrixWorld)); },
+  get renders() { return renders; }, ON_DEMAND,
   launch, intro, finishIntro, closeMesh, closeClick, goStandby, wake, sb, get remote() { return remote; },
   clientOfClose() { return E.dirToClient(closeMesh.position.clone()); },
 };

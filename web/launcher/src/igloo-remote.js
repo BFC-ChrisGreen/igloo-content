@@ -113,7 +113,10 @@ function makeBanner(E) {
   }
   (function tick() {
     const now = performance.now();
-    if (group.visible) { mat.opacity = Math.min(1, (now - start) / 400, Math.max(0, (until - now) / 600)); if (now > until) group.visible = false; }
+    if (group.visible) {
+      mat.opacity = Math.min(1, (now - start) / 400, Math.max(0, (until - now) / 600)); if (now > until) group.visible = false;
+      if (globalThis.__iglooKick) globalThis.__iglooKick(); // pages that only render on change (the launcher)
+    }
     requestAnimationFrame(tick);
   })();
   return (text) => {

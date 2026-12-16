@@ -13,6 +13,8 @@ export const rng = (s) => () => {
 export const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 export const hdr = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
 
+// on-demand rendering: anything that changes what's on screen asks for a new frame (see main.js)
+export function kick() { if (globalThis.__iglooKick) globalThis.__iglooKick(); }
 export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -23,6 +25,7 @@ export function canvasTex(w, h, draw) {
   t.userData.ctx = c.getContext('2d');
   if (draw) draw(t.userData.ctx, w, h);
   t.needsUpdate = true;
+  kick();
   return t;
 }
 export function redraw(t, draw) {
@@ -31,6 +34,7 @@ export function redraw(t, draw) {
   draw(x, c.width, c.height);
   x.restore();
   t.needsUpdate = true;
+  kick();
 }
 
 // Per-pixel noise texture (plaster, carpet, metal).
