@@ -702,6 +702,21 @@ def duskmarch():
 ICONS['duskmarch'] = duskmarch
 
 
+def continue_show():
+    # an arcade continue screen on a TV-studio stage: a big pink "?" coin slot glowing under spotlights
+    defs = radial('bg', '#4a1470', '#07030f', cy='38%', r='78%') + """
+    <linearGradient id="cqbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.5"/><stop offset="1" stop-color="#ff5ab4" stop-opacity="0"/></linearGradient>
+    <filter id="cqsoft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>"""
+    bg = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
+    beams = ''.join(f'<path d="M{x} 0 L{x - 140 + k * 40} 760 L{x + 140 - k * 40} 760 Z" fill="url(#cqbeam)" opacity="0.35"/>' for k, x in enumerate([180, 512, 844]))
+    floor = '<rect x="0" y="700" width="1024" height="324" fill="#0c0418"/>' + ''.join(f'<rect x="{x}" y="{y}" width="96" height="40" fill="{c}" opacity="0.8"/>' for (x, y, c) in [(60,720,'#ff5ab4'),(260,760,'#29d8ff'),(470,720,'#ffd23a'),(680,760,'#ff5ab4'),(880,720,'#29d8ff')])
+    q = ('<circle cx="512" cy="370" r="240" fill="#ff5ab4" opacity="0.35" filter="url(#cqsoft)"/>'
+         '<text x="512" y="520" text-anchor="middle" font-family="Kanit, Arial Black, sans-serif" font-style="italic" font-weight="900" font-size="430" fill="#ffffff" stroke="#ff5ab4" stroke-width="14">?</text>'
+         '<text x="512" y="660" text-anchor="middle" font-family="Kanit, Arial Black, sans-serif" font-style="italic" font-weight="900" font-size="90" fill="#ffd23a">10</text>')
+    return tile(defs, bg, beams + floor + q, 'CONTINUE?', 'GAMING GAME SHOW', title_fill='#ffffff', glow='#ff5ab4', tag_fill='#7ff0ff', title_size=150)
+ICONS['continue'] = continue_show
+
+
 # ---------------------------------------------------------------- IGLOO GAMES: the launcher's logo
 # A ring of game "screens" seen from above (the launcher's ring round the room), one lit up in amber
 # as the chosen game, with a play button in the middle.

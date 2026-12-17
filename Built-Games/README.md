@@ -30,6 +30,7 @@ Ready-to-run copies of every web game in this repo. Each `.html` file is a compl
 | [Neon Shift](neon-shift.html) | Phone party game for 2 to 6: keep a cyberpunk city's lights on by shouting orders across the room. | 10 minutes | tutor guide in `Tutor guides/` |
 | [BACKDOOR](backdoor.html) | Phone heist for two: the thief sneaks through a neon tower on the wall while the hacker runs the cameras, lasers and locks from a phone. | 15 minutes | tutor guide in `Tutor guides/` |
 | [Duskmarch](duskmarch.html) | Open-world fantasy trading adventure: sword fights, a horse and three towns. Buy crates where they're made and sell them far away to earn 15,000 silver before nightfall. Teaches profit, margin, supply and demand. | 15 minutes | tutor guide in `Tutor guides/` |
+| [CONTINUE?](continue.html) | Gaming game show on phones that slowly goes wrong: easy to brutal questions on Elden Ring, Hollow Knight, Sekiro and more, a twist every round, a boss fight against the host, bets, ghosts and a final. | 20 to 25 minutes | tutor guide in `Tutor guides/` |
 
 ## Play online
 

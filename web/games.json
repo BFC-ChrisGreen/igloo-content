@@ -33,6 +33,8 @@
     { "id": "backdoor", "title": "BACKDOOR", "about": "Phone heist for two: the thief sneaks through a neon tower on the wall while the hacker runs the cameras, lasers and locks from a phone.", "length": "15 minutes",
       "guides": "docs/games/backdoor" },
     { "id": "duskmarch", "title": "Duskmarch", "about": "Open-world fantasy trading adventure: sword fights, a horse and three towns. Buy crates where they're made and sell them far away to earn 15,000 silver before nightfall. Teaches profit, margin, supply and demand.", "length": "15 minutes",
-      "guides": "docs/games/duskmarch" }
+      "guides": "docs/games/duskmarch" },
+    { "id": "continue", "title": "CONTINUE?", "about": "Gaming game show on phones that slowly goes wrong: easy to brutal questions on Elden Ring, Hollow Knight, Sekiro and more, a twist every round, a boss fight against the host, bets, ghosts and a final.", "length": "20 to 25 minutes",
+      "guides": "docs/games/continue" }
   ]
 }
