@@ -133,7 +133,7 @@ function connect() {
       el('pad').hidden = data.game !== 'buttons';
       if (data.game === 'motion') text('brand', 'FRUIT FRENZY');
       if (data.game === 'panel') text('brand', 'NEON SHIFT');
-      if (data.game === 'relay') text('brand', 'BACKDOOR');
+      if (data.game === 'relay') text('brand', data.title || 'IGLOO GAMES');
       if (data.game === 'the-grid') text('brand', 'THE GRID');
       status('Room ' + room, 'online');
     } else if (data.type === 'state' && id) {

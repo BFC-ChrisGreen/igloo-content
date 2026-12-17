@@ -5,7 +5,7 @@
 const {send, error, prune} = require('../common');
 
 const clean = (s, limit) => typeof s === 'string' ? s.replace(/[\p{C}<>]/gu, '').trim().slice(0, limit) : '';
-const VIEWS = new Set(['backdoor']);
+const VIEWS = new Set(['backdoor', 'continue']);
 const TO_PHONE = 16000, TO_HOST = 2000;
 const fits = (data, max) => { try { const s = JSON.stringify(data); return s !== undefined && s.length <= max; } catch { return false; } };
 

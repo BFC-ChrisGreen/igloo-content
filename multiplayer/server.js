@@ -29,6 +29,7 @@ const files = new Map([
   ['/panel.js','text/javascript; charset=utf-8'], ['/panel.css','text/css; charset=utf-8'],
   ['/relay.js','text/javascript; charset=utf-8'],
   ['/views/backdoor.js','text/javascript; charset=utf-8'], ['/views/backdoor.css','text/css; charset=utf-8'],
+  ['/views/continue.js','text/javascript; charset=utf-8'], ['/views/continue.css','text/css; charset=utf-8'],
   ['/phone.js','text/javascript; charset=utf-8'],
   ['/phone.css','text/css; charset=utf-8'],
   ['/kanit.woff2','font/woff2'], ['/mono.woff2','font/woff2']
@@ -175,7 +176,7 @@ function createServer({graceMs=300000, sweepMs=15000} = {}) {
           rider = p;
           rider.socket?.close(4001, 'Player reconnected elsewhere');
           rider.socket = ws;
-          send(ws, {type:'joined', game:room.kind, room:room.code, id:rider.id, token:rider.token});
+          send(ws, {type:'joined', game:room.kind, title:room.title, room:room.code, id:rider.id, token:rider.token});
         } else return error(ws, 'Host or join a room first.');
         return room.adapter.publish(room);
       }
