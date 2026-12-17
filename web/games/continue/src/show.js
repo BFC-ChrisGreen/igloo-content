@@ -1,6 +1,38 @@
 // CONTINUE?: the show's running order, rules and scoring. No three.js, no DOM: main.js draws it and plays the sound.
 // Segments run one after another; each has phases (title, ask, reveal…) driven by tick(dt).
 import { QUESTIONS } from './questions.js';
+import * as QA from './qbank/a.js';
+import * as QB from './qbank/b.js';
+import * as QC from './qbank/c.js';
+
+function shuffle(a, R = Math.random) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// every question we have, by round (the spares go wherever their difficulty fits)
+export function questionPools() {
+  const spare = QUESTIONS.spare || [];
+  return {
+    r1: [...QUESTIONS.r1, ...(QA.r1 || []), ...spare.filter((q) => q.diff <= 2)],
+    r2: [...QUESTIONS.r2, ...(QA.r2 || [])],
+    r3: [...QUESTIONS.r3, ...(QB.r3 || [])],
+    r4: [...QUESTIONS.r4, ...(QB.r4 || []), ...spare.filter((q) => q.diff >= 3)],
+    r5: [...QUESTIONS.r5, ...(QC.r5 || [])],
+    final: [...QUESTIONS.final, ...(QC.final || [])],
+  };
+}
+// pick n at random, preferring questions this machine hasn't asked recently
+const RECENT = 'continue:recent';
+function recent() { try { return new Set(JSON.parse(localStorage.getItem(RECENT) || '[]')); } catch (e) { return new Set(); } }
+function remember(ids) { try { const old = JSON.parse(localStorage.getItem(RECENT) || '[]'); localStorage.setItem(RECENT, JSON.stringify([...ids, ...old].slice(0, 400))); } catch (e) { /* storage blocked */ } }
+function choose(pool, n, used) {
+  const fresh = shuffle(pool.filter((q) => !used.has(q.id))), stale = shuffle(pool.filter((q) => used.has(q.id)));
+  return [...fresh, ...stale].slice(0, n);
+}
+// a copy of a question with its options in a new order (the answer index follows)
+function remix(q) {
+  if (q.type !== 'mc' && q.type !== 'clues') return q;
+  const order = shuffle([0, 1, 2, 3]);
+  return { ...q, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer) };
+}
 
 export const COLOURS = ['#ff3b6b', '#29b6ff', '#ffc22e', '#3ddc84']; // option A–D
 export const SHAPES = ['▲', '◆', '●', '■'];
@@ -32,20 +64,20 @@ export const LINES = {
   allRight: ["Everyone got it! Too easy? I'll fix that."],
 };
 
-const shuffle = (a, R = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export function createShow(opts) {
   const short = !!opts.short;
-  const take = (arr, n) => arr.slice(0, short ? Math.max(2, Math.ceil(n / 2)) : n);
+  const used = recent(), picked = [];
+  const take = (arr, n) => { const out = choose(arr, short ? Math.max(2, Math.ceil(n / 2)) : n, used).map(remix); for (const q of out) { used.add(q.id); picked.push(q.id); } return out; };
   // the running order
-  const R = QUESTIONS;
+  const R = questionPools();
   const SEG = [
     { id: 'intro', kind: 'talk', lines: 'intro', title: 'CONTINUE?', sub: 'The show that won\'t let you quit', mood: 'lobby', corrupt: 0 },
     { id: 'r1', kind: 'round', name: 'ROUND 1', title: 'TUTORIAL', sub: 'Easy does it. Faster answers score more.', lines: 'r1', qs: take(R.r1, 7), time: 15, corrupt: 0 },
     { id: 't1', kind: 'twist', title: 'PATCH 1.01', sub: 'Wrong answers now cost points. Your buttons are shuffled.', lines: 't1', corrupt: 0.12, effect: 'patch' },
     { id: 'r2', kind: 'round', name: 'ROUND 2', title: 'SPEEDRUN', sub: 'Clues appear one by one. Lock in early for more points.', lines: 'r2', qs: take(R.r2, 6), time: 18, corrupt: 0.18 },
     { id: 't2', kind: 'twist', title: 'SAVE CORRUPTED', sub: 'The top and bottom of the leaderboard have swapped.', lines: 't2', corrupt: 0.3, effect: 'swap' },
-    { id: 'r3', kind: 'round', name: 'ROUND 3', title: 'LOADING SCREEN', sub: 'Put them in order. Guess the numbers. Closest wins.', lines: 'r3', qs: take(interleave(R.r3), 6), time: 25, corrupt: 0.35 },
+    { id: 'r3', kind: 'round', name: 'ROUND 3', title: 'LOADING SCREEN', sub: 'Put them in order. Guess the numbers. Closest wins.', lines: 'r3', qs: interleave([...take(R.r3.filter((q) => q.type === 'order'), 3), ...take(R.r3.filter((q) => q.type === 'number'), 3)]), time: 25, corrupt: 0.35 },
     { id: 't3', kind: 'twist', title: 'THE HOST HAS ENTERED THE GAME', sub: 'Boss fight incoming.', lines: 't3', corrupt: 0.55, effect: 'boss' },
     { id: 'r4', kind: 'round', name: 'ROUND 4', title: 'BOSS FIGHT', sub: 'Everyone vs MAXX. Right answers hurt him. Wrong answers heal him.', lines: 'r4', qs: take(R.r4, 7), time: 15, boss: true, corrupt: 0.6 },
     { id: 'r5', kind: 'round', name: 'ROUND 5', title: 'PERMADEATH', sub: 'Bet before every question. Hit zero and you become a ghost.', lines: 'r5', qs: take(R.r5, 5), time: 18, wager: true, corrupt: 0.72 },
@@ -55,6 +87,7 @@ export function createShow(opts) {
   ];
   function interleave(r3) { const o = r3.filter((q) => q.type === 'order'), n = r3.filter((q) => q.type === 'number'), out = []; for (let i = 0; i < Math.max(o.length, n.length); i++) { if (o[i]) out.push(o[i]); if (n[i]) out.push(n[i]); } return out; }
 
+  remember(picked);
   const players = new Map();
   const S = { seg: -1, phase: 'lobby', t: 0, dur: 0, qi: 0, q: null, ends: 0, patched: false, shuffled: false, boss: null, wrongCost: 0, mash: 0, mashGoal: 0, reveal: null, finalists: [], curses: {}, haunts: {}, phase2: false, history: [], paused: false };
   const ev = opts.on || (() => {});
